@@ -143,6 +143,18 @@ nav.tabs button.on{color:var(--acc)}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
 .sheet h4{margin:0 0 12px;font-size:21px;font-weight:800;overflow-wrap:anywhere}
 .sheet .lab{display:block;margin:14px 0 6px}
+.ck{width:24px;height:24px;accent-color:var(--acc);flex:none;margin:0 4px 0 0;cursor:pointer}
+small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!important;font-weight:700}
+.opts .btn.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.stat small{color:var(--mute);font-size:13px;font-weight:600;line-height:1.2;display:block}
+.mt{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 12px}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px 40px 48px;align-items:center;gap:2px;width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:6px 8px 6px 12px;min-height:52px;color:var(--ink);cursor:pointer;font-size:15px}
+.mr:first-child{border-top:0}.mr.mh{background:var(--sea);font-size:12px;font-weight:800;min-height:36px;cursor:default}
+.mr span{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.mr span:first-child{text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr .z{color:var(--mute);font-weight:400}.mr .ab{color:#c44536}.mr .lt{color:var(--brown)}
+.ev{margin:0;padding:0;list-style:none}.ev li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}.ev li:first-child{border-top:0}
 .opts{display:grid;gap:8px}.opts .btn{justify-content:flex-start;width:100%;text-align:left}.opts small{margin-left:auto;color:var(--mute);font-weight:600;font-size:14px}
 .sheet textarea{font-size:15px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;align-items:center;gap:10px;z-index:30;width:max-content;max-width:calc(100vw - 32px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
@@ -157,7 +169,7 @@ nav.tabs button.on{color:var(--acc)}
 </style>
 </head>
 <body>
-<header><div class="brand">Dispatch</div><button class="btn hshare" data-act="shareapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager l’app</button></header>
+<header><div class="brand">Dispatch</div><div class="row"><button class="btn hshare" data-act="shareapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager l’app</button><button class="btn hshare" data-act="tab" data-t="reglages" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div></header>
 <main>
 <section class="view" data-v="dispatch">
   <div class="inst" id="inst" hidden></div>
@@ -192,9 +204,15 @@ nav.tabs button.on{color:var(--acc)}
   <p class="sub" id="tsum"></p>
   <form id="addT" class="row"><input id="tname" placeholder="Nouveau poste" aria-label="Nom du nouveau poste" maxlength="30" style="flex:1 1 160px"><button class="btn" type="submit">Créer</button></form>
 </section>
+<section class="view" data-v="presences">
+  <h2>Présences</h2>
+  <div class="wnav"><button class="btn" data-act="mo" data-n="-1" aria-label="Mois précédent">‹</button><b id="mlabel"></b><button class="btn" data-act="mo" data-n="1" aria-label="Mois suivant">›</button></div>
+  <div class="seg" id="mseg"></div>
+  <div id="mbody"></div>
+</section>
 <section class="view" data-v="historique"><h2>Historique</h2><p class="sub">Chaque dispatch enregistré ou partagé s’ajoute ici. C’est ce qui permet la règle des 2 jours&nbsp;: personne ne reprend un poste qu’il a tenu lors de son dernier jour de travail. Pense à enregistrer ou partager chaque dispatch.</p><div id="hlist"></div>
   <h3 class="h3">Sauvegarde et partage</h3>
-  <p class="sub">Ton équipe, ton planning, tes postes et ton historique sont enregistrés sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps, ou pour tout transférer sur un autre téléphone ou à un collègue.</p>
+  <p class="sub">Ton équipe, ton planning, tes présences, tes postes et ton historique sont enregistrés sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps, ou pour tout transférer sur un autre téléphone ou à un collègue.</p>
   <div class="row"><button class="btn" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp">Restaurer</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
   <div class="row" style="margin-top:8px"><button class="btn" data-act="shareapp">Partager l’app avec un collègue</button><button class="btn" data-act="instshow">Comment l’installer</button></div>
 </section>
@@ -204,7 +222,7 @@ nav.tabs button.on{color:var(--acc)}
   <button data-act="tab" data-t="dispatch"><svg viewBox="0 0 24 24"><path d="M3 12h6l4-6h8M9 12l4 6h8M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>Dispatch<i class="bd" id="rbadge" hidden></i></button>
   <button data-act="tab" data-t="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>Planning</button>
   <button data-act="tab" data-t="equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Équipe</button>
-  <button data-act="tab" data-t="reglages"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
+  <button data-act="tab" data-t="presences"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 12l2.2 2.2 4.8-4.7M8.5 17.5h7"/></svg>Présences</button>
   <button data-act="tab" data-t="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Historique</button>
 </nav>
 <div class="back" id="back"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><h4 id="shT"></h4><div id="shB"></div><button class="btn" data-act="close" style="width:100%;margin-top:12px">Fermer</button></div></div>
@@ -221,12 +239,12 @@ const byName=(a,b)=>a.name.localeCompare(b.name,'fr');
 const nm=a=>a&&a.length?a.map(m=>m.name+(m.chef?' (chef)':'')).join(', '):'—';
 const COLORS=['#d6127e','#1f7a8c','#a8551b','#6a4c93','#5b6b2e','#c44536','#2d6a4f','#b07d12'];
 const LS='dispatch-postes-v1';
-const TABS=['dispatch','planning','equipe','reglages','historique'];
+const TABS=['dispatch','planning','equipe','presences','historique','reglages'];
 const SIDS=['m','a','n'];
 const WD=['lun','mar','mer','jeu','ven','sam','dim'];
 const WDL=['L','M','M','J','V','S','D'];
 const SHARE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
-const S={v:3,people:[],posts:[],shifts:[],over:{},pres:{},drafts:{},rotation:true,split:true,history:[],sel:{},dv:'prep',tab:'dispatch',week:'',seeded:false,updated:0};
+const S={v:4,people:[],posts:[],shifts:[],over:{},att:{},cpost:{},drafts:{},rotation:true,split:true,history:[],sel:{},dv:'prep',tab:'dispatch',week:'',month:'',mshift:'all',seeded:false,updated:0};
 let animate=false,toastTimer=null,undoFn=null,deferredPrompt=null,pendingImport=null,editId=null,othOpen=false;
 
 /* ---- dates et shifts ---- */
@@ -257,7 +275,7 @@ function defaults(){
 }
 function norm(){
   const arr=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  if(S.v!==3){
+  if(!(S.v>=3)){
     S.drafts={};delete S.draft;delete S.lastLabel;S.v=3;S.split=true;
     const used=new Set();arr(S.posts).forEach(p=>{if(!p)return;p.swap=null;if(!p.color||used.has(p.color))p.color=COLORS.find(c=>!used.has(c))||p.color;used.add(p.color)});
   }
@@ -265,13 +283,22 @@ function norm(){
   S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))]}));
   S.posts=arr(S.posts).filter(p=>p&&p.id&&p.name);
   const sh=arr(S.shifts);S.shifts=defShifts().map(d=>{const f=sh.find(x=>x&&x.id===d.id)||{};const r=Object.assign({},d,f,{id:d.id});if(!r.name)r.name=d.name;return r});
-  S.over=obj(S.over);S.pres=obj(S.pres);S.drafts=obj(S.drafts);
+  S.over=obj(S.over);S.att=obj(S.att);S.cpost=obj(S.cpost);S.drafts=obj(S.drafts);
+  if(S.v<4){ // reprise des présences cochées dans la version précédente
+    const pr=obj(S.pres);
+    for(const k in pr){const[date,sh]=k.split('|');for(const pid in obj(pr[k])){const v=pr[k][pid],p=S.people.find(x=>x.id===pid);if(!p||!date)continue;const sched=planOf(p,date)===sh;
+      if(v===0&&sched)(S.att[k]=S.att[k]||{})[pid]={s:'a',r:''};else if(v>0&&!sched)(S.att[k]=S.att[k]||{})[pid]={s:'p'};if(v===2)(S.cpost[k]=S.cpost[k]||{})[pid]=true}}
+    S.v=4;
+  }
+  delete S.pres;
   S.history=arr(S.history).filter(h=>h&&h.id&&Array.isArray(h.groups));
   if(!TABS.includes(S.tab))S.tab='dispatch';
   S.sel=obj(S.sel);if(!S.sel.date)S.sel.date=today();if(!SIDS.includes(S.sel.shift))S.sel.shift='m';
   if(!S.week)S.week=weekStart(today());
   const lim=addDays(today(),-21),lim2=addDays(today(),-120);
-  for(const k in S.pres)if(k.slice(0,10)<lim)delete S.pres[k];
+  for(const k in S.cpost)if(k.slice(0,10)<lim)delete S.cpost[k];
+  const lim3=addDays(today(),-400);for(const k in S.att)if(k.slice(0,10)<lim3)delete S.att[k];
+  if(!/^\d{4}-\d{2}$/.test(S.month||''))S.month=today().slice(0,7);if(!['all'].concat(SIDS).includes(S.mshift))S.mshift='all';
   for(const k in S.drafts)if(k.slice(0,10)<lim)delete S.drafts[k];
   for(const k in S.over)if(k<lim2)delete S.over[k];
 }
@@ -284,13 +311,20 @@ function touch(){S.updated=Date.now();saveLocal()}
 
 /* ---- qui travaille ---- */
 function roster(date,sh){
-  const pr=S.pres[K(date,sh)]||{};
-  const st=p=>p.id in pr?pr[p.id]:(planOf(p,date)===sh?1:0);
+  const k=K(date,sh),at=S.att[k]||{},cp=S.cpost[k]||{};
+  const st=p=>{const r=at[p.id];if(r&&r.s==='a')return 0;if(planOf(p,date)===sh||r)return p.role==='chef'&&cp[p.id]?2:1;return 0};
   const all=[...S.people].sort(byName);
   const sched=all.filter(p=>planOf(p,date)===sh);
   return{st,sched,others:all.filter(p=>planOf(p,date)!==sh),chefs:all.filter(p=>p.role==='chef'&&st(p)>0),onPost:all.filter(p=>st(p)>0&&(p.role!=='chef'||st(p)===2))};
 }
-function setPres(pid,v){const k=K(S.sel.date,S.sel.shift);(S.pres[k]=S.pres[k]||{})[pid]=v}
+const attKey=()=>K(S.sel.date,S.sel.shift);
+function setAtt(pid,rec){const k=attKey(),o=S.att[k]||(S.att[k]={});if(rec)o[pid]=rec;else delete o[pid]}
+const recOf=pid=>{const o=S.att[attKey()];return o&&o[pid]};
+const MOTIFS=[['maladie','Maladie'],['conge','Congé'],['injust','Absence injustifiée'],['autre','Autre']];
+const motifName=r=>(MOTIFS.find(m=>m[0]===r)||[0,'motif non précisé'])[1];
+function lateMin(t,start){if(!t||!start)return null;const m=x=>{const[a,b]=String(x).split(':').map(Number);return a*60+b};let d=m(t)-m(start);if(d<-720)d+=1440;if(d>720)d-=1440;return Math.max(0,d)}
+function isPointed(date,sh){const o=S.att[K(date,sh)];return!!(o&&(o._ok||Object.keys(o).some(k=>k!=='_ok')))||S.history.some(x=>x.date===date&&x.shift===sh)}
+function markPointed(date,sh){(S.att[K(date,sh)]=S.att[K(date,sh)]||{})._ok=true}
 
 /* ---- dispatch : vrai tirage au sort, avec deux règles ----
    1. personne ne reprend un poste tenu lors de son dernier jour de travail (règle activable)
@@ -398,7 +432,7 @@ function saveDraft(silent){
   const d=cur();if(!d)return;d.ts=d.ts||Date.now();
   const e=snapshot(d),i=S.history.findIndex(h=>h.id===e.id);
   if(i>=0)S.history[i]=e;else S.history.push(e);
-  sortHist();if(S.history.length>300)S.history.length=300;d.saved=true;touch();
+  sortHist();if(S.history.length>300)S.history.length=300;d.saved=true;markPointed(d.date,d.shift);touch();
   if(silent)setTimeout(render,80);else{render();toast('Enregistré dans l’historique')}
 }
 
@@ -422,8 +456,15 @@ function renderPrep(){
   const chefList=[...S.people].sort(byName).filter(p=>p.role==='chef'&&(planOf(p,date)===shift||R.st(p)>0));
   const ops=R.sched.filter(p=>p.role!=='chef');
   const others=R.others.filter(p=>!(p.role==='chef'&&R.st(p)>0));
-  const opRow=(p,note)=>`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${R.st(p)>0?' checked':''}><span><b>${esc(p.name)}</b>${note?`<small>${esc(note)}</small>`:last[p.id]?`<small>Dernier jour (${esc(fmtShort(last[p.id].date))}) : ${esc(last[p.id].txt)}</small>`:''}</span></label></li>`;
-  const chefRow=p=>{const s=R.st(p);return`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${s>0?' checked':''}><span><b>${esc(p.name)}</b><small>${s===0?'Absent':s===2?'Encadre et tient un poste':'Encadre'}${planOf(p,date)!==shift?' · '+esc(codeName(planOf(p,date)))+' d’habitude ce jour':''}</small></span></label><label class="sw"><input type="checkbox" data-act="chefpost" data-id="${esc(p.id)}"${s===2?' checked':''}${s===0?' disabled':''}><span>Poste</span></label></li>`};
+  const stLine=(p,s,note)=>{const r=recOf(p.id);
+    if(r&&r.s==='a')return`<small class="ab">Absent · ${esc(motifName(r.r))}</small>`;
+    if(r&&r.s==='l'){const m=lateMin(r.t,sh.start);return`<small class="lt">En retard · arrivé à ${esc(fmtH(r.t))}${m!=null?' (+'+m+' min)':''}</small>`}
+    return s>0?'<small>Présent</small>':(note?`<small>${esc(note)}</small>`:'')};
+  const row=(p,note,right)=>{const s=R.st(p),id=esc(p.id);
+    const lastL=s>0&&last[p.id]&&p.role!=='chef'?`<small>Dernier jour (${esc(fmtShort(last[p.id].date))}) : ${esc(last[p.id].txt)}</small>`:'';
+    return`<li><input type="checkbox" class="ck" data-act="pres" data-id="${id}"${s>0?' checked':''} aria-label="${esc(p.name)} présent"><button class="pr" data-act="stat" data-id="${id}"><span><b>${esc(p.name)}</b>${stLine(p,s,note)}${lastL}</span><span class="chev">›</span></button>${right||''}</li>`};
+  const opRow=(p,note)=>row(p,note);
+  const chefRow=p=>{const s=R.st(p);return row(p,planOf(p,date)!==shift?codeName(planOf(p,date))+' d’habitude ce jour':'',`<label class="sw"><input type="checkbox" data-act="chefpost" data-id="${esc(p.id)}"${s===2?' checked':''}${s===0?' disabled':''} aria-label="Tient un poste"><span>Poste</span></label>`)};
   const present=ops.filter(p=>R.st(p)>0).length;
   let h=`<div class="selbar"><label>Jour<input type="date" id="sdate" value="${esc(date)}"></label></div><div class="seg sh">${seg}</div><p class="sub" style="margin-top:8px">${esc(info)}</p>`;
   if(d)h+=`<button class="btn wide" data-act="showres" style="margin-bottom:6px">Voir la répartition ${d.saved?'enregistrée':'en cours'}</button>`;
@@ -432,6 +473,8 @@ function renderPrep(){
     h+=`<h3 class="h3">Chef d’équipe</h3>`+(chefList.length?`<ul class="list">${chefList.map(chefRow).join('')}</ul>`:`<p class="empty sm">Aucun chef d’équipe prévu ce jour sur ce shift. Désigne-le dans Équipe, ou coche-le plus bas.</p>`);
     h+=`<h3 class="h3">Opérateurs prévus <small>${present} présent${present>1?'s':''} sur ${ops.length}</small></h3>`+(ops.length?`<ul class="list">${ops.map(p=>opRow(p)).join('')}</ul>`:`<p class="empty sm">Personne n’est prévu sur ce shift ce jour-là. Vérifie le Planning, ou ajoute des renforts ci-dessous.</p>`);
     if(others.length)h+=`<details class="oth"${othOpen?' open':''}><summary>En repos ou sur un autre shift (${others.length}) · ajouter en renfort</summary><ul class="list">${others.map(p=>opRow(p,codeName(planOf(p,date))+(p.role==='chef'?' · chef d’équipe':''))).join('')}</ul></details>`;
+    const ok=isPointed(date,shift),abs=R.sched.filter(p=>R.st(p)===0).length,lat=Object.keys(S.att[K(date,shift)]||{}).filter(k=>k!=='_ok'&&S.att[K(date,shift)][k].s==='l').length;
+    h+=`<p class="sub">Pointage&nbsp;: ${plural(abs,'absent')} · ${plural(lat,'retard')}. Touche un nom pour noter un retard ou un motif d’absence. ${ok?'<b>Pointage enregistré</b> pour ce shift, il compte dans le bilan du mois.':'Il compte dans le bilan du mois dès que tu enregistres le dispatch ou que tu le valides.'}</p>${ok?'':'<button class="btn wide" data-act="ptgok" style="margin-bottom:10px">Valider le pointage sans dispatch</button>'}`;
   }
   $('#prep').innerHTML=h;
   $('#go').textContent='Dispatcher ('+R.onPost.length+')';$('#go').disabled=!R.onPost.length;$('#rot').checked=!!S.rotation;
@@ -509,7 +552,7 @@ function renderHist(){
     const n=h.groups.reduce((a,g)=>a+g.people.length,0)+(h.reserve||[]).length,sw=hasAfter(h),am=afterMap(h),id=esc(h.id);
     return`<details class="hist" data-id="${id}"${open.has(h.id)?' open':''}><summary><span><b>${esc(fmtDate(h.date))}${h.shiftName?' · '+esc(h.shiftName):''}</b><small>${plural(n,'personne')}${h.chefs&&h.chefs.length?' · chef : '+esc(h.chefs.map(c=>c.name).join(', ')):''}</small></span></summary><div class="hb">${h.groups.map(g=>`<p style="--c:${esc(g.color||'#888')}"><span class="dot"></span><b>${esc(g.post)}</b> ${esc(nm(g.people))}${sw?` <span class="mute">· après la pause : ${esc(nm(am[g.postId]))}</span>`:''}</p>`).join('')}${(h.reserve&&h.reserve.length)||(sw&&am.reserve.length)?`<p><b>Réserve</b> ${esc(nm(h.reserve))}${sw?` <span class="mute">· après la pause : ${esc(nm(am.reserve))}</span>`:''}</p>`:''}<div class="row"><a class="btn wa" href="${esc(waLink(h))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn" data-act="hcopy" data-id="${id}">Copier</button><button class="btn" data-act="hdel" data-id="${id}">Supprimer</button></div></div></details>`}).join('');
 }
-function render(){renderTabs();renderDispatch();renderPlanning();renderEquipe();renderReglages();renderHist()}
+function render(){renderTabs();renderDispatch();renderPlanning();renderEquipe();renderPresences();renderReglages();renderHist()}
 function go(t){S.tab=t;saveLocal();render();window.scrollTo(0,0)}
 
 /* ---- petites fenêtres ---- */
@@ -547,6 +590,84 @@ function cellSheet(pid,date){
   const p=person(pid);if(!p)return;const c=planOf(p,date),base=baseOf(p,date);
   sheet(p.name+' · '+fmtDate(date),`<div class="opts">${['m','a','n','r'].map(x=>`<button class="btn" data-act="setcell" data-id="${esc(pid)}" data-d="${date}" data-c="${x}"${x===c?' disabled':''}><span class="c c${x}" style="width:30px;height:30px;display:inline-grid;place-items:center">${x.toUpperCase()}</span>${esc(codeName(x))}<small>${x===c?'actuel':x===base?'planning normal':''}</small></button>`).join('')}</div>`);
 }
+function arrTxt(t){const s=shiftOf(S.sel.shift);if(!s.start)return'Horaires du shift à définir dans Réglages : le retard sera calculé ensuite.';const m=lateMin(t,s.start);return m==null?'':'Début du shift '+fmtH(s.start)+' : '+(m>0?'retard de '+m+' min':'pas de retard')}
+function statSheet(pid){
+  const p=person(pid);if(!p)return;const r=recOf(pid),sh=shiftOf(S.sel.shift),sched=planOf(p,S.sel.date)===S.sel.shift,id=esc(pid);
+  const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const tv=r&&r.s==='l'?r.t:(S.sel.date===today()?hm:(sh.start||'08:00'));
+  sheet(p.name+' · '+sh.name+' · '+fmtDate(S.sel.date),`<div class="opts"><button class="btn${(!r&&sched)||(r&&r.s==='p')?' on':''}" data-act="st-p" data-id="${id}">Présent à l’heure</button></div>
+  <span class="lab">En retard&nbsp;: heure d’arrivée</span><div class="row"><input type="time" id="arr" value="${esc(tv)}" style="flex:1 1 130px;min-height:44px"><button class="btn pri" data-act="st-l" data-id="${id}">Enregistrer le retard</button></div><p class="sub" id="arrtxt" style="margin:6px 0 0">${esc(arrTxt(tv))}</p>
+  ${sched?`<span class="lab">Absent&nbsp;: motif</span><div class="opts">${MOTIFS.map(([v,l])=>`<button class="btn${r&&r.s==='a'&&r.r===v?' on':''}" data-act="st-a" data-v="${v}" data-id="${id}">${l}</button>`).join('')}</div>`:`<div class="opts" style="margin-top:14px"><button class="btn" data-act="st-x" data-id="${id}">Ne vient pas en renfort</button></div>`}`);
+}
+function monthStats(ym,flt){
+  const[y,m]=ym.split('-').map(Number),nd=new Date(y,m,0).getDate(),td=today(),hk=new Set(S.history.map(x=>x.date+'|'+x.shift)),np=new Set();
+  const ptd=(d,s)=>{const o=S.att[K(d,s)];return hk.has(K(d,s))||!!(o&&(o._ok||Object.keys(o).some(k=>k!=='_ok')))};
+  const rows=S.people.filter(p=>flt==='all'||p.shift===flt).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b)).map(p=>({p,prev:0,pres:0,abs:0,mot:{},late:0,min:0,ext:0,det:[]}));
+  let upto='';
+  for(let i=1;i<=nd;i++){
+    const d=ym+'-'+String(i).padStart(2,'0');if(d>td)break;upto=d;
+    for(const r of rows){const p=r.p,code=planOf(p,d);
+      for(const s of SIDS){const rec=(S.att[K(d,s)]||{})[p.id];
+        if(code===s){
+          if(!ptd(d,s)){np.add(K(d,s));continue}
+          r.prev++;
+          if(rec&&rec.s==='a'){r.abs++;r.mot[rec.r||'']=(r.mot[rec.r||'']||0)+1;r.det.push({d,s,t:'a',r:rec.r||''});continue}
+          r.pres++;
+        }else if(rec&&rec.s!=='a'){r.pres++;r.ext++;r.det.push({d,s,t:'x'})}else continue;
+        if(rec&&rec.s==='l'){const mm=lateMin(rec.t,shiftOf(s).start);r.late++;r.min+=mm||0;r.det.push({d,s,t:'l',at:rec.t,m:mm})}
+      }
+    }
+  }
+  return{rows,np:np.size,upto};
+}
+const monthName=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,15).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
+const motTxt=mot=>Object.entries(mot).map(([k,v])=>(MOTIFS.find(x=>x[0]===k)||[0,'sans motif'])[1].toLowerCase()+(v>1?' ×'+v:'')).join(', ');
+function monthMessage(st){
+  const flt=S.mshift==='all'?'':' · '+shiftOf(S.mshift).name;
+  let s='*Présences · '+monthName(S.month)+flt+'*\n'+(st.upto?'Jusqu’au '+fmtShort(st.upto)+'\n':'')+'\n';
+  s+=st.rows.map(r=>'• '+r.p.name+' : '+r.pres+' j présent'+(r.pres>1?'s':'')+(r.abs?' · '+plural(r.abs,'absence')+' ('+motTxt(r.mot)+')':'')+(r.late?' · '+plural(r.late,'retard')+' ('+r.min+' min)':'')).join('\n');
+  const A=st.rows.reduce((a,r)=>a+r.abs,0),L=st.rows.reduce((a,r)=>a+r.late,0),M=st.rows.reduce((a,r)=>a+r.min,0);
+  s+='\n\n*Total* : '+plural(A,'absence')+' · '+plural(L,'retard')+(L?' ('+M+' min)':'');
+  if(st.np)s+='\n'+plural(st.np,'shift')+' non pointé'+(st.np>1?'s':'')+', non compté'+(st.np>1?'s':'');
+  return s;
+}
+function renderPresences(){
+  if(!$('#mbody'))return;
+  $('#mlabel').textContent=monthName(S.month).replace(/^./,c=>c.toUpperCase());
+  $('#mseg').innerHTML=[['all','Tous']].concat(SIDS.map(s=>[s,shiftOf(s).name])).map(([v,l])=>`<button class="${S.mshift===v?'on':''}" data-act="mshift" data-s="${v}">${esc(l)}</button>`).join('');
+  if(!S.people.length){$('#mbody').innerHTML='<div class="empty" style="margin-top:12px">Ajoute ton équipe dans l’onglet Équipe, puis pointe les présences depuis le Dispatch.</div>';return}
+  const st=monthStats(S.month,S.mshift),A=st.rows.reduce((a,r)=>a+r.abs,0),L=st.rows.reduce((a,r)=>a+r.late,0),M=st.rows.reduce((a,r)=>a+r.min,0),P=st.rows.reduce((a,r)=>a+r.pres,0),E=st.rows.reduce((a,r)=>a+r.prev,0);
+  const rate=E?Math.round(100*(E-A)/E):null,n=(v,c)=>`<span class="${v?c||'':'z'}">${v}</span>`;
+  let h=`<div class="stats"><div class="stat"><b>${rate==null?'—':rate+'&nbsp;%'}</b><small>taux de présence</small></div><div class="stat"><b>${A}</b><small>${A>1?'absences':'absence'}</small></div><div class="stat"><b>${L}</b><small>${L>1?'retards':'retard'}${L?' · '+M+' min':''}</small></div></div>`;
+  if(!E&&!P)h+=`<p class="empty sm">Aucun shift pointé ${S.month===today().slice(0,7)?'pour l’instant ce mois-ci':'sur ce mois'}. Le pointage se fait dans le Dispatch&nbsp;: il compte dès que tu enregistres le dispatch ou que tu valides le pointage.</p>`;
+  h+=`<div class="mt"><div class="mr mh"><span>Nom</span><span>Prés.</span><span>Abs.</span><span>Ret.</span><span>Min.</span></div>${st.rows.map(r=>`<button class="mr" data-act="mdet" data-id="${esc(r.p.id)}"><span>${esc(r.p.name)}${r.p.role==='chef'?'<small class="ct">chef</small>':''}</span>${n(r.pres)}${n(r.abs,'ab')}${n(r.late,'lt')}${n(r.min,'lt')}</button>`).join('')}</div>`;
+  h+=`<p class="sub">Présent = prévu au planning (ou ajouté en renfort) sur un shift pointé, sans absence notée. Touche un nom pour le détail.${st.np?` <b>${plural(st.np,'shift')} non pointé${st.np>1?'s':''}</b> ce mois-ci, non compté${st.np>1?'s':''}.`:''}</p>`;
+  h+=`<div class="acts"><a class="btn wa" href="${esc('https://wa.me/?text='+encodeURIComponent(monthMessage(st)))}" target="_blank" rel="noopener">Envoyer le bilan sur WhatsApp</a><button class="btn full" data-act="mcsv">Exporter en tableau (Excel)</button></div>`;
+  $('#mbody').innerHTML=h;
+}
+function detSheet(pid){
+  const st=monthStats(S.month,'all'),r=st.rows.find(x=>x.p.id===pid);if(!r)return;
+  const ev=r.det.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>`<li><b>${esc(fmtDate(x.d))}</b> · ${esc(shiftOf(x.s).name)}<br>${x.t==='a'?`<span class="mute">Absent</span> · ${esc(motifName(x.r))}`:x.t==='l'?`En retard · arrivé à ${esc(fmtH(x.at))}${x.m!=null?' (+'+x.m+' min)':''}`:'Présent en renfort'}</li>`).join('');
+  sheet(r.p.name+' · '+monthName(S.month),`<div class="stats"><div class="stat"><b>${r.pres}</b><small>jours présent</small></div><div class="stat"><b>${r.abs}</b><small>${r.abs>1?'absences':'absence'}</small></div><div class="stat"><b>${r.late}</b><small>${r.late>1?'retards':'retard'} · ${r.min} min</small></div></div>${r.abs?`<p class="sub">Absences&nbsp;: ${esc(motTxt(r.mot))}</p>`:''}${ev?`<ul class="ev">${ev}</ul>`:'<p class="sub">Aucune absence ni aucun retard ce mois-ci.</p>'}`);
+}
+function shareFile(name,data,type,done){
+  let file;try{file=new File([data],name,{type})}catch(e){file=new Blob([data],{type})}
+  if(navigator.canShare&&file instanceof File&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(done);
+}
+function exportMonth(){
+  const st=monthStats(S.month,S.mshift),c=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},line=a=>a.map(c).join(';');
+  const L=[line(['Bilan des présences',monthName(S.month),S.mshift==='all'?'Tous les shifts':shiftOf(S.mshift).name,st.upto?'jusqu’au '+fmtShort(st.upto):'']),'',
+    line(['Nom','Rôle','Shift habituel','Jours prévus (pointés)','Présences','Absences','dont maladie','dont congé','dont injustifiée','dont autre / sans motif','Retards','Minutes de retard','Taux de présence'])];
+  for(const r of st.rows)L.push(line([r.p.name,r.p.role==='chef'?'Chef d’équipe':'Opérateur',shiftOf(r.p.shift).name,r.prev,r.pres,r.abs,r.mot.maladie||0,r.mot.conge||0,r.mot.injust||0,(r.mot.autre||0)+(r.mot['']||0),r.late,r.min,r.prev?Math.round(100*(r.prev-r.abs)/r.prev)+' %':'']));
+  L.push('','Détail',line(['Date','Shift','Nom','Événement','Motif / heure d’arrivée','Minutes de retard']));
+  const det=[];for(const r of st.rows)for(const x of r.det)det.push([x.d,x.s,r.p.name,x]);
+  det.sort((a,b)=>a[0].localeCompare(b[0])||a[2].localeCompare(b[2],'fr'));
+  for(const[d,s,name,x]of det)L.push(line([fmtShort(d)+'/'+d.slice(0,4),shiftOf(s).name,name,x.t==='a'?'Absence':x.t==='l'?'Retard':'Renfort',x.t==='a'?motifName(x.r):x.t==='l'?fmtH(x.at):'',x.t==='l'&&x.m!=null?x.m:'']));
+  if(st.np)L.push('',line([plural(st.np,'shift')+' non pointé(s), non compté(s)']));
+  shareFile('presences-'+S.month+(S.mshift==='all'?'':'-'+shiftOf(S.mshift).name.toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'.csv','﻿'+L.join('\r\n'),'text/csv','Tableau téléchargé');
+}
 function addPost(name){
   name=name.trim().replace(/\s+/g,' ').slice(0,30);if(!name)return false;
   if(S.posts.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast('Ce poste existe déjà');return false}
@@ -569,6 +690,18 @@ document.addEventListener('click',e=>{
     case'copy':if(d)copyText(message(snapshot(d)));break;
     case'close':closeSheet();render();break;
     case'selshift':S.sel.shift=b.dataset.s;S.dv=cur()?'result':'prep';saveLocal();render();break;
+    case'stat':statSheet(id);break;
+    case'st-p':case'st-l':case'st-a':case'st-x':{const p=person(id);if(!p)break;const sched=planOf(p,S.sel.date)===S.sel.shift;
+      if(a==='st-p')setAtt(id,sched?null:{s:'p'});
+      else if(a==='st-x')setAtt(id,null);
+      else if(a==='st-l'){const v=$('#arr')&&$('#arr').value;if(!v){toast('Indique l’heure d’arrivée');break}setAtt(id,{s:'l',t:v})}
+      else setAtt(id,{s:'a',r:b.dataset.v});
+      closeSheet();touch();render();toast(p.name+' : '+(a==='st-p'?'présent':a==='st-x'?'retiré du shift':a==='st-l'?'en retard, arrivé à '+fmtH($('#arr')?$('#arr').value:''):'absent ('+motifName(b.dataset.v)+')'));break}
+    case'ptgok':markPointed(S.sel.date,S.sel.shift);touch();render();toast('Pointage validé');break;
+    case'mo':{const[y,m]=S.month.split('-').map(Number),x=new Date(y,m-1+(+b.dataset.n),1);S.month=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');saveLocal();renderPresences();break}
+    case'mshift':S.mshift=b.dataset.s;saveLocal();renderPresences();break;
+    case'mdet':detSheet(id);break;
+    case'mcsv':exportMonth();break;
     case'backlist':S.dv='prep';render();window.scrollTo(0,0);break;
     case'showres':S.dv='result';render();window.scrollTo(0,0);break;
     case'move':if(d)moveSheet(id,+b.dataset.h);break;
@@ -594,8 +727,8 @@ document.addEventListener('click',e=>{
     case'export':exportData();break;
     case'impall':case'impteam':case'impposts':{
       const x=pendingImport;if(!x)break;S.posts=clone(x.posts);
-      if(a!=='impposts'){S.people=clone(x.people||[]);if(x.shifts)S.shifts=clone(x.shifts);S.over=clone(x.over||{});S.pres={}}
-      if(a==='impall'){S.history=clone(x.history||[]);S.drafts={};if(typeof x.rotation==='boolean')S.rotation=x.rotation}
+      if(a!=='impposts'){S.people=clone(x.people||[]);if(x.shifts)S.shifts=clone(x.shifts);S.over=clone(x.over||{});S.cpost={}}
+      if(a==='impall'){S.history=clone(x.history||[]);S.att=clone(x.att||{});S.drafts={};if(typeof x.rotation==='boolean')S.rotation=x.rotation}
       norm();sortHist();pendingImport=null;closeSheet();touch();render();toast(a==='impall'?'Sauvegarde restaurée':a==='impteam'?'Équipe et planning importés':'Postes importés');break}
     case'hcopy':{const h=S.history.find(x=>x.id===id);if(h)copyText(message(h));break}
     case'hdel':{const i=S.history.findIndex(x=>x.id===id);if(i<0)break;const[h]=S.history.splice(i,1);const dr=Object.values(S.drafts).find(x=>x.id===h.id);if(dr)dr.saved=false;saveLocal();render();toast('Dispatch supprimé',()=>{S.history.push(h);sortHist();if(dr)dr.saved=true;saveLocal();render()});break}
@@ -606,8 +739,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back').classLis
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('oth'))othOpen=e.target.open},true);
 document.addEventListener('change',e=>{
   const t=e.target,act=t.dataset.act;
-  if(act==='pres'){const p=person(t.dataset.id);if(p){setPres(p.id,t.checked?1:0);touch();renderDispatch();renderTabs()}}
-  else if(act==='chefpost'){setPres(t.dataset.id,t.checked?2:1);touch();renderDispatch()}
+  if(act==='pres'){const p=person(t.dataset.id);if(p){const sched=planOf(p,S.sel.date)===S.sel.shift,r=recOf(p.id);
+    if(t.checked)setAtt(p.id,r&&r.s==='l'?r:(sched?null:{s:'p'}));else setAtt(p.id,sched?{s:'a',r:(r&&r.s==='a'&&r.r)||''}:null);
+    touch();renderDispatch();renderTabs();renderPresences()}}
+  else if(act==='chefpost'){const k=attKey(),o=S.cpost[k]||(S.cpost[k]={});if(t.checked)o[t.dataset.id]=true;else delete o[t.dataset.id];touch();renderDispatch()}
   else if(t.id==='sdate'){S.sel.date=t.value||today();S.dv=cur()?'result':'prep';t.blur();saveLocal();render()}
   else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Règle activée : jamais le même poste 2 jours de suite':'Tirage au sort sans la règle des 2 jours')}
   else if(t.id==='pname'){const p=person(editId),v=t.value.trim().replace(/\s+/g,' ').slice(0,40);if(p&&v){p.name=v;$('#shT').textContent=v;touch();render()}}
@@ -617,6 +752,7 @@ document.addEventListener('change',e=>{
   else if(act==='sf'){const s=shiftOf(t.dataset.s);s[t.dataset.f]=t.dataset.f==='dur'?+t.value:t.value;t.blur();touch();render()}
 });
 $('#q').addEventListener('input',renderEquipe);
+document.addEventListener('input',e=>{if(e.target.id==='arr'){const el=$('#arrtxt');if(el)el.textContent=arrTxt(e.target.value)}});
 $('#addP').addEventListener('submit',e=>{
   e.preventDefault();const ta=$('#names'),shift=$('#nshift').value||'m',role=$('#nrole').value==='chef'?'chef':'op';
   const list=ta.value.split(/[\n,;]+/).map(s=>s.trim().replace(/\s+/g,' ').slice(0,40)).filter(Boolean);if(!list.length)return;
@@ -647,7 +783,7 @@ function shareApp(){
 }
 function exportData(){
   const name='dispatch-sauvegarde-'+today()+'.json';
-  const data=JSON.stringify({app:'dispatch-postes',v:2,date:today(),people:S.people,posts:S.posts,shifts:S.shifts,over:S.over,rotation:S.rotation,history:S.history},null,1);
+  const data=JSON.stringify({app:'dispatch-postes',v:4,date:today(),people:S.people,posts:S.posts,shifts:S.shifts,over:S.over,att:S.att,rotation:S.rotation,history:S.history},null,1);
   let file;try{file=new File([data],name,{type:'application/json'})}catch(e){file=new Blob([data],{type:'application/json'})}
   if(navigator.canShare&&file instanceof File&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
