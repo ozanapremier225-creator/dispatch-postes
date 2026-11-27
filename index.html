@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Répartis ton équipe sur les postes en un geste, avec rotation et inversion à la pause.">
+<meta name="description" content="Répartis ton équipe sur les postes, gère les shifts, les jours de repos et les chefs d'équipe.">
 <meta name="theme-color" content="#fbfbf2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1c24" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,43 +19,57 @@
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: outil de chef d'équipe — net, lisible d'un coup d'œil, utilisable d'une main
-   IDEA: le tableau d'affectation magnétique du quai : postes en lignes, noms en aimants
-   PICTURE: le tableau lui-même — avant / après la pause, binômes reliés par la même couleur
+   IDEA: le tableau d'affectation magnétique du quai, plus le planning mural de l'équipe
+   PICTURE: le tableau lui-même — postes avant / après la pause, et la grille des shifts de la semaine
    COLOUR and TYPE: carte topo — fond #fbfbf2, encre #13242e, action magenta #d6127e ; Overpass 800/600/400
    LAYOUT: une colonne de 720px max, onglets en bas, gros bouton Dispatcher sous le pouce */
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e7eee9);--mute:light-dark(#56666e,#97abb3);--card:light-dark(#ffffff,#122835);--sea:light-dark(#bfe3ee,#173a4b);--line:light-dark(#d8dccf,#25414e);--acc:light-dark(#d6127e,#ff5aa9);--onacc:light-dark(#ffffff,#22040f);--brown:light-dark(#a8551b,#e6935b);--ok:light-dark(#2d6a4f,#7fd1a8);--warnbg:light-dark(#fbeee2,#33241a)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e7eee9);--mute:light-dark(#56666e,#97abb3);--card:light-dark(#ffffff,#122835);--sea:light-dark(#bfe3ee,#173a4b);--line:light-dark(#d8dccf,#25414e);--acc:light-dark(#d6127e,#ff5aa9);--onacc:light-dark(#ffffff,#22040f);--brown:light-dark(#a8551b,#e6935b);--warnbg:light-dark(#fbeee2,#33241a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 header{max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 0;display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
 .brand{font-weight:800;font-size:19px;letter-spacing:-.01em}
-#sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
-#sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}#sync.ok i{background:var(--ok)}#sync.err i,#sync.slow i{background:var(--brown)}
 main{max-width:720px;margin:0 auto;padding:4px max(5vw,16px) 190px}
 .view{display:none}.view.on{display:block}
 h2{font-weight:800;font-size:34px;line-height:1.05;margin:14px 0 6px;text-wrap:balance}
+.h3{font-size:20px;font-weight:800;margin:22px 0 8px}.h3 small,.gh2 small{color:var(--mute);font-weight:600;font-size:15px}
+.gh2{font-size:18px;font-weight:800;margin:20px 0 8px}
 .sub{color:var(--mute);margin:0 0 14px;font-size:15px}
 button,input,textarea,select{font:inherit;color:inherit}
-input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;color:var(--ink)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .btn.wa{background:#1d7f46;border-color:#1d7f46;color:#fff}
-.btn:disabled{opacity:.5;cursor:default}
+.btn:disabled{opacity:.5;cursor:default}.wide{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.list{list-style:none;margin:0 0 18px;padding:0;background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
-.list li{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-top:1px solid var(--line);min-height:56px}
+.sel{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;flex:1 1 120px}
+.list{list-style:none;margin:0 0 14px;padding:0;background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.list li{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 12px;border-top:1px solid var(--line);min-height:56px}
 .list li:first-child{border-top:0}
 .pp{flex:1;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px}
 .pp input{width:24px;height:24px;accent-color:var(--acc);flex:none;margin:0}
 .pp b{font-weight:600;display:block;overflow-wrap:anywhere}.pp small{color:var(--mute);font-size:13px;display:block;line-height:1.3}
+.pr{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;text-align:left;min-height:56px;cursor:pointer;padding:4px 0;color:var(--ink)}
+.pr>span:first-child{flex:1}.pr b{display:block;font-weight:600;overflow-wrap:anywhere}.pr small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.chev{color:var(--mute);font-size:24px;line-height:1}
 .x{width:44px;height:44px;border:0;background:none;border-radius:10px;color:var(--mute);font-size:22px;cursor:pointer;flex:none}
 .x:disabled{opacity:.3}
-.empty{padding:22px 18px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px;margin-bottom:18px}
+.empty{padding:20px 18px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px;margin-bottom:14px}
+.empty.sm{padding:12px 14px;font-size:15px;text-align:left}
 .lbl{display:block;font-weight:600;margin:0 0 6px}
 .addf textarea{margin-bottom:8px;resize:vertical}
 .dot{width:12px;height:12px;border-radius:3px;background:var(--c,var(--mute));flex:none;display:inline-block}
-#tlist li{display:block;padding:6px 6px 10px 12px}
+.ct{display:inline-block;font-size:11px;font-weight:800;color:var(--brown);border:1px solid currentColor;border-radius:6px;padding:0 4px;margin-left:5px;vertical-align:1px;line-height:1.4}
+.seg{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:12px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer;color:var(--ink);padding:4px 6px;line-height:1.15}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg.sh button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px}
+.seg.sh small{font-size:11px;color:var(--mute);font-weight:600}
+.selbar{margin:6px 0 10px}.selbar label{font-size:13px;color:var(--mute);font-weight:600}.selbar input{margin-top:4px}
+.oth{margin:4px 0 18px}.oth summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute);list-style:none}
+.oth summary::-webkit-details-marker{display:none}.oth summary::before{content:"▸";margin-right:8px}.oth[open] summary::before{content:"▾"}
+#tlist li,#slist li{display:block;padding:6px 10px 10px 12px}
 .l1{display:flex;align-items:center;gap:8px}
 .pname{flex:1;border:1.5px solid transparent;background:transparent;padding:8px 6px;font-weight:800;font-size:17px}
 .pname:hover,.pname:focus{border-color:var(--line);background:var(--bg)}
@@ -66,26 +80,43 @@ input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--li
 .step{display:inline-flex;align-items:center;gap:2px}
 .step button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:20px;font-weight:800;cursor:pointer}
 .step output{min-width:44px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
-.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin:4px 0 10px}
-.meta label{font-size:13px;color:var(--mute);font-weight:600}.meta input{margin-top:4px;color:var(--ink)}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px 0 0 6px}
+.tgrid label{font-size:13px;color:var(--mute);font-weight:600}
+.tgrid input,.tgrid select{display:block;margin-top:3px;width:100%;min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px}
 .warn{background:var(--warnbg);border:1.5px solid var(--brown);padding:10px 12px;border-radius:10px;font-size:15px;margin:0 0 12px}
+.rh{justify-content:space-between;margin:0 0 4px}.rh b{font-size:17px}
+.chefl{margin:0 0 10px}
 .tbl{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 14px}
 .tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.1fr);border-top:1px solid var(--line)}
 .tr.one{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .tr.th{border-top:0;background:var(--sea);font-size:13px;font-weight:800}
 .tr>*{padding:10px 8px}.tr.th>*{padding:8px}
 .tr:not(.th)>:first-child{background:color-mix(in srgb,var(--c,#888) 15%,var(--card));box-shadow:inset 4px 0 0 var(--c,#888)}
-.pc{display:flex;align-items:center;line-height:1.2;padding-left:12px!important}.pc .dot{display:none}.pc b{font-weight:800;font-size:16px}
+.pc{display:flex;align-items:center;line-height:1.2;padding-left:12px!important}.pc b{font-weight:800;font-size:16px}
 .cell{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
 .chip{min-height:44px;padding:4px 12px;border-radius:22px;border:1.5px solid var(--line);background:var(--sea);background:color-mix(in srgb,var(--c,#888) 16%,var(--card));border-color:color-mix(in srgb,var(--c,#888) 40%,var(--line));font-weight:600;cursor:pointer;text-align:left;overflow-wrap:anywhere;line-height:1.2}
 .chip.rep{border-style:dashed;border-color:var(--brown)}
-.aft .nm{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.aft .nm{display:inline-flex;align-items:center;flex-wrap:wrap;min-height:44px;padding:0 4px;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
 .none{color:var(--mute);display:inline-flex;align-items:center;min-height:44px}
 .res .pc b{color:var(--mute)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .acts .btn{padding:0 6px;font-size:15px}.acts .wa{grid-column:1/-1;min-height:54px;font-size:17px}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.94)}}
 .anim .chip{animation:pop .32s both;animation-delay:calc(var(--i)*30ms)}
+.wnav{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.wnav b{flex:1;text-align:center;font-size:15px}
+.wnav .btn{padding:0 12px}
+.legend{font-size:13px;color:var(--mute);margin:0 0 10px}
+.pg{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,34px);gap:3px;align-items:center;margin-bottom:16px}
+.dh{text-align:center;font-size:11px;color:var(--mute);font-weight:700;line-height:1.1}.dh b{display:block;font-size:15px;color:var(--ink)}.dh.td b{color:var(--acc)}
+.pg .gh{grid-column:1/-1;font-weight:800;margin:10px 0 2px;font-size:15px}.pg .gh small{color:var(--mute);font-weight:600}
+.pn{font-size:14px;font-weight:600;display:flex;align-items:center;white-space:nowrap}.pn span{overflow:hidden;text-overflow:ellipsis}.pn .ct{flex:none}
+.c{height:40px;border:0;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;padding:0}
+.cm{background:#bfe3ee;color:#0f3b4a}.ca{background:#f6d9a8;color:#5a3a06}.cn{background:#2b3f73;color:#fff}.cr{background:var(--line);color:var(--mute)}
+.c.ov{box-shadow:inset 0 0 0 3px var(--acc)}
+.cnt{text-align:center;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}.cnt.low{color:var(--brown)}.cnt.zero{color:var(--mute);font-weight:400}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days button{width:42px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;color:var(--ink)}
+.days button.on{background:var(--brown);border-color:var(--brown);color:#fff}
 .hist{background:var(--card);border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px}
 .hist summary{list-style:none;padding:10px 14px;cursor:pointer;min-height:58px;display:flex;align-items:center}
 .hist summary::-webkit-details-marker{display:none}
@@ -97,19 +128,20 @@ input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--li
 .dock.on{display:block}
 .dock .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
 .dock .pri{flex:1;font-size:17px;min-height:54px}
-.sw{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;flex:none}
 .sw input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;padding:0;border:0;flex:none;cursor:pointer;margin:0}
 .sw input::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
-.sw input:checked{background:var(--acc)}.sw input:checked::after{left:22px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav.tabs button{border:0;background:none;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute);cursor:pointer;font-weight:600;position:relative}
+.sw input:checked{background:var(--acc)}.sw input:checked::after{left:22px}.sw input:disabled{opacity:.4}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav.tabs button{border:0;background:none;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--mute);cursor:pointer;font-weight:700;position:relative;padding:0 2px}
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--acc)}
 .bd{position:absolute;top:10px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
 .back{position:fixed;inset:0;background:rgba(8,18,24,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .back.on{display:flex}
-.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
 .sheet h4{margin:0 0 12px;font-size:21px;font-weight:800;overflow-wrap:anywhere}
+.sheet .lab{display:block;margin:14px 0 6px}
 .opts{display:grid;gap:8px}.opts .btn{justify-content:flex-start;width:100%;text-align:left}.opts small{margin-left:auto;color:var(--mute);font-weight:600;font-size:14px}
 .sheet textarea{font-size:15px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;align-items:center;gap:10px;z-index:30;width:max-content;max-width:calc(100vw - 32px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.2)}
@@ -117,46 +149,60 @@ nav.tabs button.on{color:var(--acc)}
 #toast button{background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;min-height:40px;padding:0 8px;cursor:pointer}
 .hshare{min-height:44px;padding:0 12px;font-size:14px}.hshare svg,.ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ico svg{vertical-align:-3px}
 .inst{background:var(--sea);border-radius:14px;padding:14px 16px;margin:10px 0 6px}.inst p{margin:4px 0 12px;font-size:15px}
-.h3{font-size:22px;font-weight:800;margin:30px 0 4px}
 .dock,nav.tabs{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-@media(max-width:400px){.meta{grid-template-columns:minmax(0,1fr)}h2{font-size:30px}.tr>*{padding:8px 6px}}
+@media(min-width:560px){.tgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.pg{grid-template-columns:minmax(0,1fr) repeat(7,52px)}}
+@media(max-width:400px){h2{font-size:30px}.tr>*{padding:8px 6px}}
 @media(prefers-reduced-motion:reduce){.anim .chip{animation:none}.sw input::after{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="brand">Dispatch</div><button class="btn hshare" data-act="shareapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager l’app</button></header>
 <main>
-<section class="view" data-v="equipe">
+<section class="view" data-v="dispatch">
   <div class="inst" id="inst" hidden></div>
-  <h2>Qui est là&nbsp;?</h2>
-  <p class="sub" id="count"></p>
-  <div class="row" id="allrow" style="margin-bottom:12px"><button class="btn" data-act="all">Tout cocher</button><button class="btn" data-act="none">Tout décocher</button></div>
-  <div id="qwrap" hidden><input id="q" type="search" placeholder="Chercher un nom" aria-label="Chercher un nom" style="margin-bottom:12px"></div>
-  <div class="empty" id="pempty">Ta liste est vide. Ajoute les noms une seule fois&nbsp;: ils restent enregistrés, tu n’auras plus qu’à cocher les présents.</div>
-  <ul class="list" id="plist"></ul>
-  <form id="addP" class="addf"><label for="names" class="lbl">Ajouter des noms</label><textarea id="names" rows="3" placeholder="Un nom par ligne, ou séparés par des virgules"></textarea><button class="btn" type="submit">Ajouter à la liste</button></form>
+  <h2 id="dh">Dispatch</h2>
+  <div id="prep"></div>
+  <div id="res" hidden></div>
 </section>
-<section class="view" data-v="postes">
-  <h2>Postes</h2>
+<section class="view" data-v="planning">
+  <h2>Planning</h2>
+  <div class="wnav"><button class="btn" data-act="wk" data-n="-7" aria-label="Semaine précédente">‹</button><b id="wlabel"></b><button class="btn" data-act="wk" data-n="7" aria-label="Semaine suivante">›</button><button class="btn" data-act="wk" data-n="0">Auj.</button></div>
+  <p class="legend" id="legend"></p>
+  <div class="pg" id="pg"></div>
+</section>
+<section class="view" data-v="equipe">
+  <h2>Équipe</h2>
+  <p class="sub" id="esum"></p>
+  <div id="qwrap" hidden><input id="q" type="search" placeholder="Chercher un nom" aria-label="Chercher un nom" style="margin-bottom:6px"></div>
+  <div id="elist"></div>
+  <form id="addP" class="addf" style="margin-top:18px"><label for="names" class="lbl">Ajouter des personnes</label><textarea id="names" rows="3" placeholder="Un nom par ligne, ou séparés par des virgules"></textarea>
+    <div class="row"><select id="nshift" class="sel" aria-label="Shift habituel"></select><select id="nrole" class="sel" aria-label="Rôle"><option value="op">Opérateur</option><option value="chef">Chef d’équipe</option></select><button class="btn" type="submit">Ajouter</button></div></form>
+</section>
+<section class="view" data-v="reglages">
+  <h2>Réglages</h2>
+  <h3 class="h3">Shifts</h3>
+  <p class="sub">Horaires et pause de chaque shift. Ils s’affichent dans le dispatch et dans le message WhatsApp.</p>
+  <ul class="list" id="slist"></ul>
+  <h3 class="h3">Postes</h3>
   <p class="sub">Places&nbsp;: nombre de personnes par poste («&nbsp;Auto&nbsp;» = parts égales). S’il manque du monde, les postes du haut sont remplis en premier. «&nbsp;Après la pause&nbsp;»&nbsp;: les deux postes s’échangent leurs équipiers.</p>
   <div class="empty" id="tempty">Aucun poste.<br><button class="btn" data-act="defaults" style="margin-top:12px">Remettre Scanner / Trieur / Bipeur</button></div>
   <ul class="list" id="tlist"></ul>
   <p class="sub" id="tsum"></p>
   <form id="addT" class="row"><input id="tname" placeholder="Nouveau poste" aria-label="Nom du nouveau poste" maxlength="30" style="flex:1 1 160px"><button class="btn" type="submit">Créer</button></form>
 </section>
-<section class="view" data-v="resultat"><h2>Répartition</h2><div id="res"></div></section>
 <section class="view" data-v="historique"><h2>Historique</h2><p class="sub">Chaque dispatch enregistré ou partagé s’ajoute ici. C’est ce qui permet la rotation&nbsp;: quand c’est possible, personne ne retombe sur le même poste que les fois précédentes.</p><div id="hlist"></div>
   <h3 class="h3">Sauvegarde et partage</h3>
-  <p class="sub">Ton équipe, tes postes et ton historique sont enregistrés sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps, ou pour tout transférer sur un autre téléphone.</p>
+  <p class="sub">Ton équipe, ton planning, tes postes et ton historique sont enregistrés sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps, ou pour tout transférer sur un autre téléphone ou à un collègue.</p>
   <div class="row"><button class="btn" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp">Restaurer</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
   <div class="row" style="margin-top:8px"><button class="btn" data-act="shareapp">Partager l’app avec un collègue</button><button class="btn" data-act="instshow">Comment l’installer</button></div>
 </section>
 </main>
 <div class="dock"><div class="in"><label class="sw"><input type="checkbox" id="rot"><span>Rotation</span></label><button class="btn pri" id="go" data-act="go">Dispatcher</button></div></div>
 <nav class="tabs">
+  <button data-act="tab" data-t="dispatch"><svg viewBox="0 0 24 24"><path d="M3 12h6l4-6h8M9 12l4 6h8M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>Dispatch<i class="bd" id="rbadge" hidden></i></button>
+  <button data-act="tab" data-t="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>Planning</button>
   <button data-act="tab" data-t="equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Équipe</button>
-  <button data-act="tab" data-t="postes"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Postes</button>
-  <button data-act="tab" data-t="resultat"><svg viewBox="0 0 24 24"><path d="M3 12h6l4-6h8M9 12l4 6h8M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>Répartition<i class="bd" id="rbadge" hidden></i></button>
+  <button data-act="tab" data-t="reglages"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
   <button data-act="tab" data-t="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Historique</button>
 </nav>
 <div class="back" id="back"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><h4 id="shT"></h4><div id="shB"></div><button class="btn" data-act="close" style="width:100%;margin-top:12px">Fermer</button></div></div>
@@ -170,14 +216,40 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const byName=(a,b)=>a.name.localeCompare(b.name,'fr');
-const names=a=>a&&a.length?a.map(m=>m.name).join(', '):'—';
+const nm=a=>a&&a.length?a.map(m=>m.name+(m.chef?' (chef)':'')).join(', '):'—';
 const COLORS=['#d6127e','#1f7a8c','#a8551b','#6a4c93','#5b6b2e','#c44536','#2d6a4f','#b07d12'];
 const W=[100,30,12,5,2];
 const LS='dispatch-postes-v1';
-const TABS=['equipe','postes','resultat','historique'];
+const TABS=['dispatch','planning','equipe','reglages','historique'];
+const SIDS=['m','a','n'];
+const WD=['lun','mar','mer','jeu','ven','sam','dim'];
+const WDL=['L','M','M','J','V','S','D'];
 const SHARE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
-const S={people:[],posts:[],rotation:true,history:[],draft:null,tab:'equipe',updated:0,lastLabel:'',seeded:false};
-let animate=false,toastTimer=null,undoFn=null,deferredPrompt=null,pendingImport=null;
+const S={v:2,people:[],posts:[],shifts:[],over:{},pres:{},drafts:{},rotation:true,history:[],sel:{},dv:'prep',tab:'dispatch',week:'',seeded:false,updated:0};
+let animate=false,toastTimer=null,undoFn=null,deferredPrompt=null,pendingImport=null,editId=null,othOpen=false;
+
+/* ---- dates et shifts ---- */
+const isoOf=d=>{const x=new Date(d.getTime());x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+const today=()=>isoOf(new Date());
+const dt=iso=>new Date(iso+'T12:00:00');
+const addDays=(iso,n)=>{const d=dt(iso);d.setDate(d.getDate()+n);return isoOf(d)};
+const dow=iso=>(dt(iso).getDay()+6)%7;
+const weekStart=iso=>addDays(iso,-dow(iso));
+const fmtDate=iso=>{const d=dt(iso);return isNaN(d)?String(iso||''):d.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
+const fmtShort=iso=>{const d=dt(iso);return isNaN(d)?'':d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})};
+const fmtH=t=>t?String(t).replace(':','h'):'';
+const addMin=(t,m)=>{const[h,mi]=String(t).split(':').map(Number);const x=(((h*60+mi+m)%1440)+1440)%1440;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+const defShifts=()=>[{id:'m',name:'Matin',start:'08:30',end:'16:30',pause:'',dur:60},{id:'a',name:'Après-midi',start:'',end:'',pause:'',dur:60},{id:'n',name:'Nuit',start:'',end:'',pause:'',dur:60}];
+const shiftOf=id=>S.shifts.find(s=>s.id===id)||{id,name:id,start:'',end:'',pause:'',dur:60};
+const hoursTxt=s=>s.start&&s.end?fmtH(s.start)+' – '+fmtH(s.end):'';
+const pauseTxt=s=>s.pause?fmtH(s.pause)+' – '+fmtH(addMin(s.pause,+s.dur||60)):'';
+const codeName=c=>c==='r'?'Repos':shiftOf(c).name;
+const K=(d,s)=>d+'|'+s;
+const person=id=>S.people.find(p=>p.id===id);
+const nameOf=id=>{const p=person(id);return p?p.name:'?'};
+const baseOf=(p,date)=>p.rest.includes(dow(date))?'r':p.shift;
+const planOf=(p,date)=>(S.over[date]&&S.over[date][p.id])||baseOf(p,date);
+const cur=()=>S.drafts[K(S.sel.date,S.sel.shift)]||null;
 
 function defaults(){
   const mk=(name,color)=>({id:uid(),name,places:1,color,swap:null});
@@ -186,14 +258,21 @@ function defaults(){
   return[s1,s2,t1,t2,b1,b2];
 }
 function norm(){
-  S.people=(Array.isArray(S.people)?S.people:[]).filter(p=>p&&p.id&&p.name);
-  S.posts=(Array.isArray(S.posts)?S.posts:[]).filter(p=>p&&p.id&&p.name);
-  S.history=(Array.isArray(S.history)?S.history:[]).filter(h=>h&&h.id&&Array.isArray(h.groups));
-  if(!TABS.includes(S.tab))S.tab='equipe';
-  if(S.draft&&(!S.draft.groups||typeof S.draft.groups!=='object'))S.draft=null;
+  const arr=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+  if(S.v!==2){S.drafts={};S.v=2;delete S.draft;delete S.lastLabel}
+  S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))]}));
+  S.posts=arr(S.posts).filter(p=>p&&p.id&&p.name);
+  const sh=arr(S.shifts);S.shifts=defShifts().map(d=>{const f=sh.find(x=>x&&x.id===d.id)||{};const r=Object.assign({},d,f,{id:d.id});if(!r.name)r.name=d.name;return r});
+  S.over=obj(S.over);S.pres=obj(S.pres);S.drafts=obj(S.drafts);
+  S.history=arr(S.history).filter(h=>h&&h.id&&Array.isArray(h.groups));
+  if(!TABS.includes(S.tab))S.tab='dispatch';
+  S.sel=obj(S.sel);if(!S.sel.date)S.sel.date=today();if(!SIDS.includes(S.sel.shift))S.sel.shift='m';
+  if(!S.week)S.week=weekStart(today());
+  const lim=addDays(today(),-21),lim2=addDays(today(),-120);
+  for(const k in S.pres)if(k.slice(0,10)<lim)delete S.pres[k];
+  for(const k in S.drafts)if(k.slice(0,10)<lim)delete S.drafts[k];
+  for(const k in S.over)if(k<lim2)delete S.over[k];
 }
-const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
-const fmtDate=iso=>{const d=new Date(iso+'T12:00:00');return isNaN(d)?String(iso):d.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
 const sortHist=()=>S.history.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));
 
 /* ---- sauvegarde sur le téléphone ---- */
@@ -201,8 +280,18 @@ let warnedFull=false;
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warnedFull){warnedFull=true;toast('Mémoire pleine : exporte une sauvegarde puis supprime d’anciens dispatchs')}}}
 function touch(){S.updated=Date.now();saveLocal()}
 
+/* ---- qui travaille ---- */
+function roster(date,sh){
+  const pr=S.pres[K(date,sh)]||{};
+  const st=p=>p.id in pr?pr[p.id]:(planOf(p,date)===sh?1:0);
+  const all=[...S.people].sort(byName);
+  const sched=all.filter(p=>planOf(p,date)===sh);
+  return{st,sched,others:all.filter(p=>planOf(p,date)!==sh),chefs:all.filter(p=>p.role==='chef'&&st(p)>0),onPost:all.filter(p=>st(p)>0&&(p.role!=='chef'||st(p)===2))};
+}
+function setPres(pid,v){const k=K(S.sel.date,S.sel.shift);(S.pres[k]=S.pres[k]||{})[pid]=v}
+
 /* ---- dispatch ---- */
-function pastEntries(){const ex=S.draft&&S.draft.id;return S.history.filter(h=>h.id!==ex)}
+function pastEntries(){const c=cur(),ex=c&&c.id;return S.history.filter(h=>h.id!==ex)}
 function penalties(people){
   const pen={},k={};people.forEach(p=>{pen[p.id]={};k[p.id]=0});
   const add=(id,post,w)=>{pen[id][post]=(pen[id][post]||0)+w};
@@ -248,25 +337,24 @@ function assign(people,cap,rotation){
   return best;
 }
 function runDispatch(again){
-  const present=S.people.filter(p=>p.present);
-  if(!S.posts.length){toast('Crée d’abord tes postes');go('postes');return}
-  if(!present.length){toast('Coche au moins une personne présente');return}
-  const prev=S.draft,keep=!!(again&&prev);
-  S.draft={id:keep?prev.id:uid(),ts:keep?prev.ts||0:0,date:keep?prev.date:today(),label:(prev?prev.label:S.lastLabel)||'',groups:{},warn:'',saved:false};
-  const{cap,warn}=capacities(present.length);
-  S.draft.groups=assign(present,cap,S.rotation);S.draft.warn=warn;
-  animate=true;touch();go('resultat');
-  if(keep)toast('Nouveau tirage');
+  const{date,shift}=S.sel,R=roster(date,shift),people=R.onPost;
+  if(!S.posts.length){toast('Crée d’abord tes postes dans Réglages');go('reglages');return}
+  if(!people.length){toast('Coche au moins une personne présente');return}
+  const prev=cur(),d={id:prev?prev.id:uid(),ts:prev?prev.ts||0:0,date,shift,groups:{},warn:'',saved:false};
+  S.drafts[K(date,shift)]=d;
+  const{cap,warn}=capacities(people.length);
+  d.groups=assign(people,cap,S.rotation);d.warn=warn;
+  S.dv='result';animate=true;touch();render();window.scrollTo(0,0);
+  if(again)toast('Nouveau tirage');
 }
 
 /* ---- modèle d'une répartition ---- */
-const alive=()=>new Set(S.people.map(p=>p.id));
-const nameOf=id=>{const p=S.people.find(x=>x.id===id);return p?p.name:'?'};
-const toM=id=>({id,name:nameOf(id)});
-function groupOf(pid){const d=S.draft;return Object.keys(d.groups).find(k=>(d.groups[k]||[]).includes(pid))}
-function snapshot(){
-  const d=S.draft,al=alive(),ok=id=>al.has(id);
-  return{id:d.id,ts:d.ts||Date.now(),date:d.date,label:d.label||'',
+function groupOf(pid){const d=cur();return Object.keys(d.groups).find(k=>(d.groups[k]||[]).includes(pid))}
+function snapshot(d){
+  const al=new Set(S.people.map(p=>p.id)),ok=id=>al.has(id),sh=shiftOf(d.shift),R=roster(d.date,d.shift);
+  const toM=id=>{const p=person(id);return{id,name:p?p.name:'?',chef:!!p&&p.role==='chef'}};
+  return{id:d.id,ts:d.ts||Date.now(),date:d.date,shift:d.shift,shiftName:sh.name,hours:hoursTxt(sh),pause:pauseTxt(sh),
+    chefs:R.chefs.map(p=>({id:p.id,name:p.name})),
     groups:S.posts.map(p=>{const sw=p.swap&&S.posts.find(x=>x.id===p.swap);return{postId:p.id,post:p.name,color:p.color,swapId:sw?sw.id:null,swapPost:sw?sw.name:null,people:(d.groups[p.id]||[]).filter(ok).map(toM).sort(byName)}}),
     reserve:(d.groups.reserve||[]).filter(ok).map(toM).sort(byName)};
 }
@@ -281,36 +369,110 @@ function lastMap(){
   return m;
 }
 function message(e){
-  let s='*Dispatch du '+fmtDate(e.date)+(e.label?' · '+e.label:'')+'*\n';const sw=hasSwap(e);
-  s+='\n'+(sw?'*Avant la pause*\n':'')+e.groups.map(g=>g.post+' : '+names(g.people)).join('\n')+'\n';
-  if(sw){const am=afterMap(e);s+='\n*Après la pause*\n'+e.groups.map(g=>g.post+' : '+names(am[g.postId])).join('\n')+'\n'}
-  if(e.reserve&&e.reserve.length)s+='\n*En réserve* : '+names(e.reserve)+'\n';
+  let s='*Dispatch'+(e.shiftName?' '+e.shiftName:'')+' · '+fmtDate(e.date)+'*\n';
+  const info=[e.hours?'Horaires : '+e.hours:'',e.pause?'Pause : '+e.pause:''].filter(Boolean).join(' · ');
+  if(info)s+=info+'\n';
+  if(e.chefs&&e.chefs.length)s+='Chef d’équipe : '+e.chefs.map(c=>c.name).join(', ')+'\n';
+  const sw=hasSwap(e);
+  s+='\n'+(sw?'*Avant la pause*\n':'')+e.groups.map(g=>g.post+' : '+nm(g.people)).join('\n')+'\n';
+  if(sw){const am=afterMap(e);s+='\n*Après la pause*\n'+e.groups.map(g=>g.post+' : '+nm(am[g.postId])).join('\n')+'\n'}
+  if(e.reserve&&e.reserve.length)s+='\n*En réserve* : '+nm(e.reserve)+'\n';
   return s.trim();
 }
 const waLink=e=>'https://wa.me/?text='+encodeURIComponent(message(e));
 function saveDraft(silent){
-  const d=S.draft;if(!d)return;d.ts=d.ts||Date.now();
-  const e=snapshot(),i=S.history.findIndex(h=>h.id===e.id);
+  const d=cur();if(!d)return;d.ts=d.ts||Date.now();
+  const e=snapshot(d),i=S.history.findIndex(h=>h.id===e.id);
   if(i>=0)S.history[i]=e;else S.history.push(e);
-  sortHist();if(S.history.length>300)S.history.length=300;d.saved=true;S.lastLabel=d.label;touch();
+  sortHist();if(S.history.length>300)S.history.length=300;d.saved=true;touch();
   if(silent)setTimeout(render,80);else{render();toast('Enregistré dans l’historique')}
 }
 
 /* ---- affichage ---- */
 function renderTabs(){
+  const d=cur();
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===S.tab));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
-  $('.dock').classList.toggle('on',S.tab==='equipe');
-  $('#rbadge').hidden=!(S.draft&&!S.draft.saved);
+  $('.dock').classList.toggle('on',S.tab==='dispatch'&&!(d&&S.dv==='result'));
+  $('#rbadge').hidden=!(d&&!d.saved);
+}
+function renderDispatch(){
+  const d=cur(),res=!!(d&&S.dv==='result');
+  $('#dh').textContent=res?'Répartition':'Dispatch';$('#prep').hidden=res;$('#res').hidden=!res;
+  if(res)renderResult(d);else renderPrep();
+}
+function renderPrep(){
+  const{date,shift}=S.sel,R=roster(date,shift),last=lastMap(),sh=shiftOf(shift),d=cur();
+  const seg=SIDS.map(id=>{const s=shiftOf(id);return`<button class="${id===shift?'on':''}" data-act="selshift" data-s="${id}"><b>${esc(s.name)}</b><small>${esc(hoursTxt(s)||'à définir')}</small></button>`}).join('');
+  const info=[hoursTxt(sh)?'Horaires '+hoursTxt(sh):'Horaires à définir dans Réglages',pauseTxt(sh)?'pause '+pauseTxt(sh):''].filter(Boolean).join(' · ');
+  const chefList=[...S.people].sort(byName).filter(p=>p.role==='chef'&&(planOf(p,date)===shift||R.st(p)>0));
+  const ops=R.sched.filter(p=>p.role!=='chef');
+  const others=R.others.filter(p=>!(p.role==='chef'&&R.st(p)>0));
+  const opRow=(p,note)=>`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${R.st(p)>0?' checked':''}><span><b>${esc(p.name)}</b>${note?`<small>${esc(note)}</small>`:last[p.id]?`<small>Dernière fois : ${esc(last[p.id].txt)}</small>`:''}</span></label></li>`;
+  const chefRow=p=>{const s=R.st(p);return`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${s>0?' checked':''}><span><b>${esc(p.name)}</b><small>${s===0?'Absent':s===2?'Encadre et tient un poste':'Encadre'}${planOf(p,date)!==shift?' · '+esc(codeName(planOf(p,date)))+' d’habitude ce jour':''}</small></span></label><label class="sw"><input type="checkbox" data-act="chefpost" data-id="${esc(p.id)}"${s===2?' checked':''}${s===0?' disabled':''}><span>Poste</span></label></li>`};
+  const present=ops.filter(p=>R.st(p)>0).length;
+  let h=`<div class="selbar"><label>Jour<input type="date" id="sdate" value="${esc(date)}"></label></div><div class="seg sh">${seg}</div><p class="sub" style="margin-top:8px">${esc(info)}</p>`;
+  if(d)h+=`<button class="btn wide" data-act="showres" style="margin-bottom:6px">Voir la répartition ${d.saved?'enregistrée':'en cours'}</button>`;
+  if(!S.people.length)h+=`<div class="empty">Commence par créer ton équipe&nbsp;: chaque personne avec son shift et ses jours de repos.<br><button class="btn pri" data-act="tab" data-t="equipe" style="margin-top:12px">Créer mon équipe</button></div>`;
+  else{
+    h+=`<h3 class="h3">Chef d’équipe</h3>`+(chefList.length?`<ul class="list">${chefList.map(chefRow).join('')}</ul>`:`<p class="empty sm">Aucun chef d’équipe prévu ce jour sur ce shift. Désigne-le dans Équipe, ou coche-le plus bas.</p>`);
+    h+=`<h3 class="h3">Opérateurs prévus <small>${present} présent${present>1?'s':''} sur ${ops.length}</small></h3>`+(ops.length?`<ul class="list">${ops.map(p=>opRow(p)).join('')}</ul>`:`<p class="empty sm">Personne n’est prévu sur ce shift ce jour-là. Vérifie le Planning, ou ajoute des renforts ci-dessous.</p>`);
+    if(others.length)h+=`<details class="oth"${othOpen?' open':''}><summary>En repos ou sur un autre shift (${others.length}) · ajouter en renfort</summary><ul class="list">${others.map(p=>opRow(p,codeName(planOf(p,date))+(p.role==='chef'?' · chef d’équipe':''))).join('')}</ul></details>`;
+  }
+  $('#prep').innerHTML=h;
+  $('#go').textContent='Dispatcher ('+R.onPost.length+')';$('#go').disabled=!R.onPost.length;$('#rot').checked=!!S.rotation;
+}
+function renderResult(d){
+  const e=snapshot(d),sw=hasSwap(e),am=afterMap(e),last=lastMap(),one=sw?'':' one';let i=0,reps=0;
+  const tag=m=>m.chef?'<small class="ct">chef</small>':'';
+  const chips=(list,pid)=>list.length?list.map(m=>{const rep=last[m.id]&&last[m.id].postId===pid;if(rep)reps++;return`<button class="chip${rep?' rep':''}" style="--i:${i++}" data-act="move" data-id="${esc(m.id)}">${esc(m.name)}${tag(m)}</button>`}).join(''):'<span class="none">—</span>';
+  const plain=list=>list&&list.length?list.map(m=>`<span class="nm">${esc(m.name)}${tag(m)}</span>`).join(''):'<span class="none">—</span>';
+  let rows=`<div class="tr th${one}"><span>Poste</span><span>${sw?'Avant la pause':'Affectés'}</span>${sw?'<span>Après la pause</span>':''}</div>`;
+  rows+=e.groups.map(g=>`<div class="tr${one}" style="--c:${esc(g.color)}"><div class="pc"><b>${esc(g.post)}</b></div><div class="cell">${chips(g.people,g.postId)}</div>${sw?`<div class="cell aft">${plain(am[g.postId])}</div>`:''}</div>`).join('');
+  if(e.reserve.length)rows+=`<div class="tr res${one}"><div class="pc"><b>Réserve</b></div><div class="cell">${chips(e.reserve,'reserve')}</div>${sw?`<div class="cell aft">${plain(e.reserve)}</div>`:''}</div>`;
+  const n=e.groups.reduce((a,g)=>a+g.people.length,0)+e.reserve.length;
+  const info=[e.hours?'Horaires '+e.hours:'',e.pause?'pause '+e.pause:''].filter(Boolean).join(' · ');
+  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}<p class="sub">${plural(n,'personne')} sur les postes · touche un nom pour l’échanger ou le déplacer.${reps?' Pointillés&nbsp;: même poste de départ que la dernière fois.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button></div>`;
+  animate=false;refreshActs();
+}
+function refreshActs(){
+  const d=cur();if(!d)return;const w=$('#wa');if(w)w.href=waLink(snapshot(d));
+  const s=$('#savebtn');if(s){s.disabled=!!d.saved;s.textContent=d.saved?'Enregistré':'Enregistrer';s.classList.toggle('pri',!d.saved)}
+  renderTabs();
+}
+function renderPlanning(){
+  const ws=S.week,days=[0,1,2,3,4,5,6].map(i=>addDays(ws,i)),td=today();
+  const need=S.posts.reduce((a,p)=>a+(p.places>0?p.places:0),0);
+  $('#wlabel').textContent='Semaine du '+fmtShort(ws)+' au '+fmtShort(days[6]);
+  $('#legend').textContent='M '+shiftOf('m').name+' · A '+shiftOf('a').name+' · N '+shiftOf('n').name+' · R Repos. Touche une case pour changer un jour. Contour rose : changement ponctuel.';
+  if(!S.people.length){$('#pg').innerHTML='<div class="empty" style="grid-column:1/-1">Ajoute ton équipe dans l’onglet Équipe pour voir le planning.</div>';return}
+  let h='<div></div>'+days.map(d=>`<div class="dh${d===td?' td':''}">${WD[dow(d)]}<b>${dt(d).getDate()}</b></div>`).join('');
+  for(const sid of SIDS){
+    const grp=S.people.filter(p=>p.shift===sid).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!grp.length)continue;
+    h+=`<div class="gh">${esc(shiftOf(sid).name)} <small>${esc(hoursTxt(shiftOf(sid)))}</small></div>`;
+    h+=grp.map(p=>`<div class="pn" title="${esc(p.name)}"><span>${esc(p.name)}</span>${p.role==='chef'?'<small class="ct">chef</small>':''}</div>`+days.map(d=>{const c=planOf(p,d),ov=S.over[d]&&S.over[d][p.id];return`<button class="c c${c}${ov?' ov':''}" data-act="cell" data-id="${esc(p.id)}" data-d="${d}" aria-label="${esc(p.name)}, ${esc(fmtDate(d))} : ${esc(codeName(c))}">${c.toUpperCase()}</button>`}).join('')).join('');
+  }
+  h+=`<div class="gh">Opérateurs prévus${need?` <small>(${need} places à tenir)</small>`:''}</div>`;
+  for(const sid of SIDS)h+=`<div class="pn">${esc(shiftOf(sid).name)}</div>`+days.map(d=>{const n=S.people.filter(p=>p.role!=='chef'&&planOf(p,d)===sid).length;return`<div class="cnt${need&&n&&n<need?' low':''}${n?'':' zero'}">${n}</div>`}).join('');
+  $('#pg').innerHTML=h;
 }
 function renderEquipe(){
-  const q=$('#q').value.trim().toLowerCase(),last=lastMap(),pres=S.people.filter(p=>p.present).length;
-  const list=[...S.people].sort(byName).filter(p=>!q||p.name.toLowerCase().includes(q));
-  $('#count').textContent=S.people.length?pres+' présent'+(pres>1?'s':'')+' sur '+S.people.length:'Ajoute les noms de ton équipe ci-dessous.';
-  $('#qwrap').hidden=S.people.length<10;$('#allrow').hidden=!S.people.length;$('#pempty').hidden=S.people.length>0;
-  const L=$('#plist');L.hidden=!list.length;
-  L.innerHTML=list.map(p=>`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${p.present?' checked':''}><span><b>${esc(p.name)}</b>${last[p.id]?`<small>Dernière fois : ${esc(last[p.id].txt)}</small>`:''}</span></label><button class="x" data-act="delp" data-id="${esc(p.id)}" aria-label="Supprimer ${esc(p.name)}">×</button></li>`).join('');
-  $('#go').textContent='Dispatcher ('+pres+')';$('#go').disabled=!pres;$('#rot').checked=!!S.rotation;
+  const q=$('#q').value.trim().toLowerCase(),chefs=S.people.filter(p=>p.role==='chef').length;
+  $('#esum').textContent=S.people.length?plural(S.people.length,'personne')+' · '+SIDS.map(s=>shiftOf(s).name+' '+S.people.filter(p=>p.shift===s).length).join(' · ')+(chefs?' · dont '+plural(chefs,'chef')+' d’équipe':''):'Ta base est vide. Ajoute chaque personne une seule fois, avec son shift habituel. Touche ensuite un nom pour régler son rôle et ses jours de repos.';
+  $('#qwrap').hidden=S.people.length<10;
+  let h='';
+  for(const sid of SIDS){
+    const g=S.people.filter(p=>p.shift===sid&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!g.length)continue;
+    h+=`<h3 class="gh2">${esc(shiftOf(sid).name)} <small>${g.length}</small></h3><ul class="list">${g.map(p=>`<li><button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}${p.role==='chef'?'<small class="ct" style="display:inline-block">chef</small>':''}</b><small>${p.rest.length?'Repos : '+p.rest.slice().sort().map(i=>WD[i]).join(', '):'Aucun jour de repos fixe'}</small></span><span class="chev">›</span></button></li>`).join('')}</ul>`;
+  }
+  $('#elist').innerHTML=h;
+  const ns=$('#nshift'),v=ns.value||'m';ns.innerHTML=SIDS.map(s=>`<option value="${s}">${esc(shiftOf(s).name)}</option>`).join('');ns.value=v;
+}
+function renderReglages(){
+  const SL=$('#slist'),a=document.activeElement;
+  if(!(SL.contains(a)&&(a.tagName==='INPUT'||a.tagName==='SELECT')))
+  SL.innerHTML=S.shifts.map(s=>`<li><div class="l1"><input class="pname" value="${esc(s.name)}" maxlength="20" data-act="sname" data-s="${s.id}" aria-label="Nom du shift"></div><div class="tgrid"><label>Début<input type="time" value="${esc(s.start)}" data-act="sf" data-f="start" data-s="${s.id}"></label><label>Fin<input type="time" value="${esc(s.end)}" data-act="sf" data-f="end" data-s="${s.id}"></label><label>Début de pause<input type="time" value="${esc(s.pause)}" data-act="sf" data-f="pause" data-s="${s.id}"></label><label>Durée de pause<select data-act="sf" data-f="dur" data-s="${s.id}">${[30,45,60,90].map(m=>`<option value="${m}"${+s.dur===m?' selected':''}>${m===60?'1 h':m===90?'1 h 30':m+' min'}</option>`).join('')}</select></label></div></li>`).join('');
+  renderPostes();
 }
 function renderPostes(){
   const L=$('#tlist'),a=document.activeElement;
@@ -320,39 +482,17 @@ function renderPostes(){
     const id=esc(p.id);
     return`<li style="--c:${esc(p.color)}"><div class="l1"><span class="dot"></span><input class="pname" value="${esc(p.name)}" maxlength="30" data-act="rename" data-id="${id}" aria-label="Nom du poste"><button class="x" data-act="up" data-id="${id}" aria-label="Monter ${esc(p.name)}"${i?'':' disabled'}>↑</button><button class="x" data-act="delt" data-id="${id}" aria-label="Supprimer ${esc(p.name)}">×</button></div><div class="l2"><span class="lab">Places</span><span class="step"><button data-act="minus" data-id="${id}" aria-label="Une place de moins">−</button><output>${p.places>0?p.places:'Auto'}</output><button data-act="plus" data-id="${id}" aria-label="Une place de plus">+</button></span><label class="lab swl">Après la pause<select data-act="swap" data-id="${id}">${opts}</select></label></div></li>`}).join('');
   L.hidden=!S.posts.length;$('#tempty').hidden=!!S.posts.length;
-  const fixed=S.posts.filter(p=>p.places>0),sum=fixed.reduce((a,p)=>a+p.places,0),auto=S.posts.length-fixed.length,pairs=S.posts.filter(p=>p.swap).length/2;
-  $('#tsum').textContent=[fixed.length?plural(sum,'place')+' fixe'+(sum>1?'s':''):'',auto?plural(auto,'poste')+' en Auto':'',pairs?plural(Math.floor(pairs),'binôme')+' qui s’inverse'+(pairs>=2?'nt':'')+' à la pause':''].filter(Boolean).join(' · ');
-}
-function renderResultat(){
-  const d=S.draft,R=$('#res');
-  if(!d){R.innerHTML='<div class="empty">Aucun dispatch en cours. Coche les présents dans l’onglet Équipe, puis appuie sur «&nbsp;Dispatcher&nbsp;».<br><button class="btn pri" data-act="tab" data-t="equipe" style="margin-top:14px">Aller à l’équipe</button></div>';return}
-  const e=snapshot(),sw=hasSwap(e),am=afterMap(e),last=lastMap(),one=sw?'':' one';let i=0,reps=0;
-  const chips=(list,pid)=>list.length?list.map(m=>{const rep=last[m.id]&&last[m.id].postId===pid;if(rep)reps++;return`<button class="chip${rep?' rep':''}" style="--i:${i++}" data-act="move" data-id="${esc(m.id)}">${esc(m.name)}</button>`}).join(''):'<span class="none">—</span>';
-  const plain=list=>list&&list.length?list.map(m=>`<span class="nm">${esc(m.name)}</span>`).join(''):'<span class="none">—</span>';
-  let rows=`<div class="tr th${one}"><span>Poste</span><span>${sw?'Avant la pause':'Affectés'}</span>${sw?'<span>Après la pause</span>':''}</div>`;
-  rows+=e.groups.map(g=>`<div class="tr${one}" style="--c:${esc(g.color)}"><div class="pc"><span class="dot"></span><b>${esc(g.post)}</b></div><div class="cell">${chips(g.people,g.postId)}</div>${sw?`<div class="cell aft">${plain(am[g.postId])}</div>`:''}</div>`).join('');
-  if(e.reserve.length)rows+=`<div class="tr res${one}"><div class="pc"><span class="dot"></span><b>Réserve</b></div><div class="cell">${chips(e.reserve,'reserve')}</div>${sw?`<div class="cell aft">${plain(e.reserve)}</div>`:''}</div>`;
-  const n=e.groups.reduce((a,g)=>a+g.people.length,0)+e.reserve.length;
-  R.innerHTML=`<div class="meta"><label>Date<input type="date" id="ddate" value="${esc(d.date)}"></label><label>Libellé<input id="dlabel" maxlength="40" placeholder="Shift AM, équipe B…" value="${esc(d.label)}"></label></div>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${reps?' Pointillés&nbsp;: même poste de départ que la dernière fois.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button></div>`;
-  animate=false;refreshActs();
-}
-function refreshActs(){
-  const d=S.draft;if(!d)return;const w=$('#wa');if(w)w.href=waLink(snapshot());
-  const s=$('#savebtn');if(s){s.disabled=!!d.saved;s.textContent=d.saved?'Enregistré':'Enregistrer';s.classList.toggle('pri',!d.saved)}
-  renderTabs();
+  const fixed=S.posts.filter(p=>p.places>0),sum=fixed.reduce((a,p)=>a+p.places,0),auto=S.posts.length-fixed.length,pairs=Math.floor(S.posts.filter(p=>p.swap).length/2);
+  $('#tsum').textContent=[fixed.length?plural(sum,'place')+' fixe'+(sum>1?'s':''):'',auto?plural(auto,'poste')+' en Auto':'',pairs?plural(pairs,'binôme')+' qui s’inverse'+(pairs>1?'nt':'')+' à la pause':''].filter(Boolean).join(' · ');
 }
 function renderHist(){
   const H=$('#hlist'),open=new Set([...H.querySelectorAll('.hist[open]')].map(x=>x.dataset.id));
   if(!S.history.length){H.innerHTML='<div class="empty">Pas encore d’historique.</div>';return}
   H.innerHTML=S.history.map(h=>{
     const n=h.groups.reduce((a,g)=>a+g.people.length,0)+(h.reserve||[]).length,sw=hasSwap(h),am=afterMap(h),id=esc(h.id);
-    return`<details class="hist" data-id="${id}"${open.has(h.id)?' open':''}><summary><span><b>${esc(fmtDate(h.date))}${h.label?' · '+esc(h.label):''}</b><small>${plural(n,'personne')}${h.reserve&&h.reserve.length?' dont '+h.reserve.length+' en réserve':''}</small></span></summary><div class="hb">${h.groups.map(g=>`<p style="--c:${esc(g.color||'#888')}"><span class="dot"></span><b>${esc(g.post)}</b> ${esc(names(g.people))}${sw?` <span class="mute">· après la pause : ${esc(names(am[g.postId]))}</span>`:''}</p>`).join('')}${h.reserve&&h.reserve.length?`<p><b>Réserve</b> ${esc(names(h.reserve))}</p>`:''}<div class="row"><a class="btn wa" href="${esc(waLink(h))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn" data-act="hcopy" data-id="${id}">Copier</button><button class="btn" data-act="hdel" data-id="${id}">Supprimer</button></div></div></details>`}).join('');
+    return`<details class="hist" data-id="${id}"${open.has(h.id)?' open':''}><summary><span><b>${esc(fmtDate(h.date))}${h.shiftName?' · '+esc(h.shiftName):''}</b><small>${plural(n,'personne')}${h.chefs&&h.chefs.length?' · chef : '+esc(h.chefs.map(c=>c.name).join(', ')):''}</small></span></summary><div class="hb">${h.groups.map(g=>`<p style="--c:${esc(g.color||'#888')}"><span class="dot"></span><b>${esc(g.post)}</b> ${esc(nm(g.people))}${sw?` <span class="mute">· après la pause : ${esc(nm(am[g.postId]))}</span>`:''}</p>`).join('')}${h.reserve&&h.reserve.length?`<p><b>Réserve</b> ${esc(nm(h.reserve))}</p>`:''}<div class="row"><a class="btn wa" href="${esc(waLink(h))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn" data-act="hcopy" data-id="${id}">Copier</button><button class="btn" data-act="hdel" data-id="${id}">Supprimer</button></div></div></details>`}).join('');
 }
-function render(){
-  renderTabs();renderEquipe();renderPostes();
-  const a=document.activeElement;if(!($('#res').contains(a)&&a.tagName==='INPUT'))renderResultat();
-  renderHist();
-}
+function render(){renderTabs();renderDispatch();renderPlanning();renderEquipe();renderReglages();renderHist()}
 function go(t){S.tab=t;saveLocal();render();window.scrollTo(0,0)}
 
 /* ---- petites fenêtres ---- */
@@ -361,20 +501,34 @@ function toast(msg,undo){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').classList.remove('on');undoFn=null},undo?6000:2400);
 }
 function sheet(title,html){$('#shT').textContent=title;$('#shB').innerHTML=html;$('#back').classList.add('on')}
-function closeSheet(){$('#back').classList.remove('on')}
+function closeSheet(){$('#back').classList.remove('on');editId=null}
 function copyText(txt){
   const fallback=()=>{sheet('Copier le texte',`<textarea id="cpy" rows="12" readonly>${esc(txt)}</textarea><p class="sub" style="margin-top:8px">Appuie longuement dans le cadre pour tout sélectionner, puis copie.</p>`);setTimeout(()=>{const c=$('#cpy');if(c)c.select()},60)};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Texte copié'),fallback)}catch(e){fallback()}
 }
 function moveSheet(pid){
-  const d=S.draft,from=groupOf(pid),al=alive();
-  const opt=(p)=>{
+  const d=cur(),from=groupOf(pid),al=new Set(S.people.map(p=>p.id));
+  const opt=p=>{
     const occ=(d.groups[p.id]||[]).filter(x=>al.has(x)),full=p.places>0&&occ.length>=p.places,st=`style="--c:${esc(p.color)}"`,lab=`<span class="dot"></span>${esc(p.name)}`;
     if(p.id===from)return`<button class="btn" disabled ${st}>${lab}<small>poste actuel</small></button>`;
     if(full)return occ.map(o=>`<button class="btn" data-act="sw" data-id="${esc(pid)}" data-o="${esc(o)}" ${st}>${lab}<small>échanger avec ${esc(nameOf(o))}</small></button>`).join('');
     return`<button class="btn" data-act="mv" data-id="${esc(pid)}" data-to="${esc(p.id)}" ${st}>${lab}<small>${occ.length?occ.length+' déjà':'libre'}</small></button>`;
   };
   sheet('Déplacer '+nameOf(pid),`<div class="opts">${S.posts.map(opt).join('')}${from==='reserve'?'':`<button class="btn" data-act="mv" data-id="${esc(pid)}" data-to="reserve"><span class="dot"></span>Mettre en réserve</button>`}</div>`);
+}
+function personSheet(){
+  const p=person(editId);if(!p){closeSheet();return}
+  const seg=(act,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${v===val?'on':''}" data-act="${act}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+  sheet(p.name,`<label class="lab">Nom<input id="pname" value="${esc(p.name)}" maxlength="40" style="margin-top:4px"></label>
+  <span class="lab">Rôle</span>${seg('prole',[['op','Opérateur'],['chef','Chef d’équipe']],p.role)}
+  <span class="lab">Shift habituel</span>${seg('pshift',SIDS.map(s=>[s,shiftOf(s).name]),p.shift)}
+  <span class="lab">Jours de repos chaque semaine</span><div class="days">${WDL.map((l,i)=>`<button class="${p.rest.includes(i)?'on':''}" data-act="prest" data-v="${i}" aria-label="${WD[i]}" aria-pressed="${p.rest.includes(i)}">${l}</button>`).join('')}</div>
+  <p class="sub" style="margin-top:10px">Pour un changement ponctuel (un jour sur un autre shift, un repos décalé, un congé), touche la case du jour dans Planning.</p>
+  <button class="btn wide" data-act="delp" data-id="${esc(p.id)}">Retirer de l’équipe</button>`);
+}
+function cellSheet(pid,date){
+  const p=person(pid);if(!p)return;const c=planOf(p,date),base=baseOf(p,date);
+  sheet(p.name+' · '+fmtDate(date),`<div class="opts">${['m','a','n','r'].map(x=>`<button class="btn" data-act="setcell" data-id="${esc(pid)}" data-d="${date}" data-c="${x}"${x===c?' disabled':''}><span class="c c${x}" style="width:30px;height:30px;display:inline-grid;place-items:center">${x.toUpperCase()}</span>${esc(codeName(x))}<small>${x===c?'actuel':x===base?'planning normal':''}</small></button>`).join('')}</div>`);
 }
 function setSwap(aid,bid){
   const a=S.posts.find(p=>p.id===aid);if(!a)return;
@@ -392,66 +546,73 @@ function addPost(name){
 
 /* ---- événements ---- */
 document.addEventListener('click',e=>{
-  if(e.target.closest('#wa')&&S.draft&&!S.draft.saved)saveDraft(true);
-  if(e.target.id==='back'){closeSheet();return}
+  if(e.target.closest('#wa')){const d=cur();if(d&&!d.saved)saveDraft(true)}
+  if(e.target.id==='back'){closeSheet();render();return}
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
-  const a=b.dataset.act,id=b.dataset.id,d=S.draft;
+  const a=b.dataset.act,id=b.dataset.id,d=cur();
   switch(a){
     case'tab':go(b.dataset.t);break;
     case'go':runDispatch(false);break;
     case'again':runDispatch(true);break;
     case'save':saveDraft(false);break;
-    case'copy':if(d)copyText(message(snapshot()));break;
-    case'close':closeSheet();break;
-    case'all':case'none':S.people.forEach(p=>p.present=a==='all');touch();renderEquipe();break;
+    case'copy':if(d)copyText(message(snapshot(d)));break;
+    case'close':closeSheet();render();break;
+    case'selshift':S.sel.shift=b.dataset.s;S.dv=cur()?'result':'prep';saveLocal();render();break;
+    case'backlist':S.dv='prep';render();window.scrollTo(0,0);break;
+    case'showres':S.dv='result';render();window.scrollTo(0,0);break;
     case'move':if(d)moveSheet(id);break;
     case'mv':if(d){const to=b.dataset.to;for(const k in d.groups)d.groups[k]=d.groups[k].filter(x=>x!==id);(d.groups[to]=d.groups[to]||[]).push(id);d.saved=false;d.warn='';closeSheet();touch();render()}break;
     case'sw':if(d){const o=b.dataset.o,ga=groupOf(id),gb=groupOf(o);if(ga&&gb){d.groups[ga]=d.groups[ga].map(x=>x===id?o:x);d.groups[gb]=d.groups[gb].map(x=>x===o?id:x);d.saved=false;d.warn=''}closeSheet();touch();render()}break;
-    case'delp':{const i=S.people.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.people.splice(i,1);touch();render();toast(p.name+' retiré de la liste',()=>{S.people.splice(i,0,p);touch();render()});break}
-    case'minus':case'plus':{const p=S.posts.find(x=>x.id===id);if(p){p.places=Math.max(0,Math.min(99,(p.places||0)+(a==='plus'?1:-1)));touch();renderPostes()}break}
+    case'wk':S.week=+b.dataset.n?addDays(S.week,+b.dataset.n):weekStart(today());saveLocal();renderPlanning();break;
+    case'cell':cellSheet(id,b.dataset.d);break;
+    case'setcell':{const p=person(id),date=b.dataset.d,c=b.dataset.c;if(!p)break;const m=S.over[date]||(S.over[date]={});if(c===baseOf(p,date))delete m[id];else m[id]=c;if(!Object.keys(m).length)delete S.over[date];closeSheet();touch();render();toast(p.name+' : '+codeName(c)+' le '+fmtDate(date));break}
+    case'editp':editId=id;personSheet();break;
+    case'prole':case'pshift':{const p=person(editId);if(!p)break;if(a==='prole')p.role=b.dataset.v;else p.shift=b.dataset.v;touch();personSheet();render();break}
+    case'prest':{const p=person(editId);if(!p)break;const v=+b.dataset.v;p.rest=p.rest.includes(v)?p.rest.filter(x=>x!==v):p.rest.concat(v);touch();personSheet();render();break}
+    case'delp':{const i=S.people.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.people.splice(i,1);closeSheet();touch();render();toast(p.name+' retiré de l’équipe',()=>{S.people.splice(i,0,p);touch();render()});break}
+    case'minus':case'plus':{const p=S.posts.find(x=>x.id===id);if(p){p.places=Math.max(0,Math.min(99,(p.places||0)+(a==='plus'?1:-1)));touch();renderPostes();renderPlanning()}break}
     case'up':{const i=S.posts.findIndex(p=>p.id===id);if(i>0){[S.posts[i-1],S.posts[i]]=[S.posts[i],S.posts[i-1]];touch();render()}break}
     case'delt':{const i=S.posts.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.posts.splice(i,1),mate=S.posts.find(x=>x.swap===p.id);if(mate)mate.swap=null;touch();render();toast(p.name+' supprimé',()=>{S.posts.splice(i,0,p);if(mate&&!mate.swap&&p.swap===mate.id)mate.swap=p.id;touch();render()});break}
+    case'defaults':S.posts=defaults();touch();render();break;
     case'shareapp':shareApp();break;
     case'copyurl':copyText(APP_URL);break;
     case'install':if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;renderInstall()})}break;
     case'insthide':try{localStorage.setItem('dispatch-inst-hide','1')}catch(e){}renderInstall();break;
-    case'instshow':try{localStorage.removeItem('dispatch-inst-hide')}catch(e){}go('equipe');renderInstall();if($('#inst').hidden)sheet('Installer l’app',installHelp(true));break;
+    case'instshow':try{localStorage.removeItem('dispatch-inst-hide')}catch(e){}go('dispatch');renderInstall();if($('#inst').hidden)sheet('Installer l’app',installHelp(true));break;
     case'export':exportData();break;
-    case'impall':case'impposts':{const x=pendingImport;if(!x)break;S.posts=clone(x.posts);if(a==='impall'){S.people=clone(x.people||[]);S.history=clone(x.history||[]);S.draft=null;if(typeof x.rotation==='boolean')S.rotation=x.rotation}norm();sortHist();pendingImport=null;closeSheet();touch();render();toast(a==='impall'?'Sauvegarde restaurée':'Postes importés');break}
-    case'defaults':S.posts=defaults();touch();render();break;
+    case'impall':case'impteam':case'impposts':{
+      const x=pendingImport;if(!x)break;S.posts=clone(x.posts);
+      if(a!=='impposts'){S.people=clone(x.people||[]);if(x.shifts)S.shifts=clone(x.shifts);S.over=clone(x.over||{});S.pres={}}
+      if(a==='impall'){S.history=clone(x.history||[]);S.drafts={};if(typeof x.rotation==='boolean')S.rotation=x.rotation}
+      norm();sortHist();pendingImport=null;closeSheet();touch();render();toast(a==='impall'?'Sauvegarde restaurée':a==='impteam'?'Équipe et planning importés':'Postes importés');break}
     case'hcopy':{const h=S.history.find(x=>x.id===id);if(h)copyText(message(h));break}
-    case'hdel':{const i=S.history.findIndex(x=>x.id===id);if(i<0)break;const[h]=S.history.splice(i,1);if(d&&d.id===h.id)d.saved=false;saveLocal();render();toast('Dispatch supprimé',()=>{S.history.push(h);sortHist();if(d&&d.id===h.id)d.saved=true;saveLocal();render()});break}
+    case'hdel':{const i=S.history.findIndex(x=>x.id===id);if(i<0)break;const[h]=S.history.splice(i,1);const dr=Object.values(S.drafts).find(x=>x.id===h.id);if(dr)dr.saved=false;saveLocal();render();toast('Dispatch supprimé',()=>{S.history.push(h);sortHist();if(dr)dr.saved=true;saveLocal();render()});break}
   }
 });
 $('#tUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('on');if(f)f()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back').classList.contains('on')){closeSheet();render()}});
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('oth'))othOpen=e.target.open},true);
 document.addEventListener('change',e=>{
   const t=e.target,act=t.dataset.act;
-  if(act==='pres'){const p=S.people.find(x=>x.id===t.dataset.id);if(p){p.present=t.checked;touch();renderEquipe()}}
+  if(act==='pres'){const p=person(t.dataset.id);if(p){setPres(p.id,t.checked?1:0);touch();renderDispatch();renderTabs()}}
+  else if(act==='chefpost'){setPres(t.dataset.id,t.checked?2:1);touch();renderDispatch()}
+  else if(t.id==='sdate'){S.sel.date=t.value||today();S.dv=cur()?'result':'prep';t.blur();saveLocal();render()}
   else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Rotation activée':'Tirage au sort pur, sans rotation')}
+  else if(t.id==='pname'){const p=person(editId),v=t.value.trim().replace(/\s+/g,' ').slice(0,40);if(p&&v){p.name=v;$('#shT').textContent=v;touch();render()}}
   else if(act==='rename'){const p=S.posts.find(x=>x.id===t.dataset.id),v=t.value.trim().replace(/\s+/g,' ');if(p&&v)p.name=v.slice(0,30);t.blur();touch();render()}
   else if(act==='swap'){setSwap(t.dataset.id,t.value);t.blur();touch();render()}
-  else if(t.id==='ddate'&&S.draft){S.draft.date=t.value||today();S.draft.saved=false;touch();refreshActs()}
+  else if(act==='sname'){const s=shiftOf(t.dataset.s),v=t.value.trim().slice(0,20);if(v)s.name=v;t.blur();touch();render()}
+  else if(act==='sf'){const s=shiftOf(t.dataset.s);s[t.dataset.f]=t.dataset.f==='dur'?+t.value:t.value;t.blur();touch();render()}
 });
-document.addEventListener('input',e=>{
-  const t=e.target;
-  if(t.id==='q')renderEquipe();
-  else if(t.id==='dlabel'&&S.draft){S.draft.label=t.value.trim();S.draft.saved=false;touch();refreshActs()}
-});
+$('#q').addEventListener('input',renderEquipe);
 $('#addP').addEventListener('submit',e=>{
-  e.preventDefault();const ta=$('#names');
+  e.preventDefault();const ta=$('#names'),shift=$('#nshift').value||'m',role=$('#nrole').value==='chef'?'chef':'op';
   const list=ta.value.split(/[\n,;]+/).map(s=>s.trim().replace(/\s+/g,' ').slice(0,40)).filter(Boolean);if(!list.length)return;
   const have=new Set(S.people.map(p=>p.name.toLowerCase()));let added=0,dup=0;
-  for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,present:true});added++}
-  ta.value='';touch();render();toast(plural(added,'nom')+' ajouté'+(added>1?'s':'')+(dup?' · '+dup+' déjà dans la liste':''));
+  for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,role,shift,rest:[]});added++}
+  ta.value='';touch();render();toast(plural(added,'personne')+' ajoutée'+(added>1?'s':'')+' au shift '+shiftOf(shift).name+(dup?' · '+dup+' déjà dans l’équipe':''));
 });
 $('#addT').addEventListener('submit',e=>{e.preventDefault();if(addPost($('#tname').value))$('#tname').value=''});
-
-/* ---- démarrage ---- */
-try{const r=localStorage.getItem(LS);if(r)Object.assign(S,JSON.parse(r))}catch(e){}
-norm();
-if(!S.seeded&&!S.posts.length){S.posts=defaults();S.seeded=true;saveLocal()}
-sortHist();render();
 
 /* ---- installation, partage, sauvegarde ---- */
 const APP_URL=location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'');
@@ -468,13 +629,13 @@ function renderInstall(){
   el.hidden=false;el.innerHTML=installHelp(false);
 }
 function shareApp(){
-  const text='Dispatch des postes : l’appli pour répartir l’équipe sur les postes, avec rotation et inversion à la pause. Ouvre le lien et ajoute-la à ton écran d’accueil :';
+  const text='Dispatch des postes : l’appli pour répartir l’équipe sur les postes, gérer les shifts et les jours de repos. Ouvre le lien et ajoute-la à ton écran d’accueil :';
   if(navigator.share){navigator.share({title:'Dispatch des postes',text,url:APP_URL}).catch(()=>{});return}
-  sheet('Partager l’app',`<p class="sub">Envoie ce lien à tes collègues. Chacun aura sa propre équipe et son propre historique.</p><p style="overflow-wrap:anywhere"><b>${esc(APP_URL)}</b></p><div class="opts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(text+' '+APP_URL)}" target="_blank" rel="noopener">Envoyer sur WhatsApp</a><button class="btn" data-act="copyurl">Copier le lien</button></div>`);
+  sheet('Partager l’app',`<p class="sub">Envoie ce lien à tes collègues. Chacun aura sa propre équipe, son planning et son historique.</p><p style="overflow-wrap:anywhere"><b>${esc(APP_URL)}</b></p><div class="opts"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(text+' '+APP_URL)}" target="_blank" rel="noopener">Envoyer sur WhatsApp</a><button class="btn" data-act="copyurl">Copier le lien</button></div>`);
 }
 function exportData(){
   const name='dispatch-sauvegarde-'+today()+'.json';
-  const data=JSON.stringify({app:'dispatch-postes',v:1,date:today(),people:S.people,posts:S.posts,rotation:S.rotation,history:S.history},null,1);
+  const data=JSON.stringify({app:'dispatch-postes',v:2,date:today(),people:S.people,posts:S.posts,shifts:S.shifts,over:S.over,rotation:S.rotation,history:S.history},null,1);
   let file;try{file=new File([data],name,{type:'application/json'})}catch(e){file=new Blob([data],{type:'application/json'})}
   if(navigator.canShare&&file instanceof File&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();
@@ -486,12 +647,18 @@ $('#imp').addEventListener('change',async e=>{
     const x=JSON.parse(await f.text());
     if(!x||x.app!=='dispatch-postes'||!Array.isArray(x.posts))throw new Error('format');
     pendingImport=x;
-    sheet('Restaurer la sauvegarde',`<p class="sub">Sauvegarde${x.date?' du '+esc(fmtDate(String(x.date).slice(0,10))):''} : ${plural((x.people||[]).length,'nom')}, ${plural(x.posts.length,'poste')}, ${plural((x.history||[]).length,'dispatch')}.</p><div class="opts"><button class="btn pri" data-act="impall">Tout remplacer (équipe, postes, historique)</button><button class="btn" data-act="impposts">Seulement les postes</button></div>`);
+    sheet('Restaurer la sauvegarde',`<p class="sub">Sauvegarde${x.date?' du '+esc(fmtDate(String(x.date).slice(0,10))):''} : ${plural((x.people||[]).length,'personne')}, ${plural(x.posts.length,'poste')}, ${plural((x.history||[]).length,'dispatch')}.</p><div class="opts"><button class="btn pri" data-act="impall">Tout remplacer</button><button class="btn" data-act="impteam">Équipe, planning, shifts et postes (sans l’historique)</button><button class="btn" data-act="impposts">Seulement les postes</button></div>`);
   }catch(err){toast('Ce fichier n’est pas une sauvegarde Dispatch')}
 });
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;renderInstall()});
 addEventListener('appinstalled',()=>{deferredPrompt=null;renderInstall();toast('App installée')});
-renderInstall();
+
+/* ---- démarrage ---- */
+try{const r=localStorage.getItem(LS);if(r)Object.assign(S,JSON.parse(r))}catch(e){}
+norm();
+if(!S.seeded&&!S.posts.length){S.posts=defaults();S.seeded=true}
+S.sel.date=today();S.dv=cur()?'result':'prep';
+sortHist();saveLocal();render();renderInstall();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
