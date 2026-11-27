@@ -115,6 +115,8 @@ input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--li
 .cm{background:#bfe3ee;color:#0f3b4a}.ca{background:#f6d9a8;color:#5a3a06}.cn{background:#2b3f73;color:#fff}.cr{background:var(--line);color:var(--mute)}
 .c.ov{box-shadow:inset 0 0 0 3px var(--acc)}
 .cnt{text-align:center;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}.cnt.low{color:var(--brown)}.cnt.zero{color:var(--mute);font-weight:400}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 8px}.wk div{background:var(--card);border:1.5px solid var(--line);border-radius:10px;text-align:center;padding:4px 0}.wk small{display:block;font-size:11px;color:var(--mute);font-weight:700}.wk b{font-size:18px;font-variant-numeric:tabular-nums}.wk b.low{color:var(--brown)}
+.list.cp li{min-height:44px;font-size:15px;justify-content:space-between}.list.cp li small{color:var(--mute);text-align:right}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days button{width:42px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;color:var(--ink)}
 .days button.on{background:var(--brown);border-color:var(--brown);color:#fff}
@@ -180,6 +182,7 @@ small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!imp
 <section class="view" data-v="planning">
   <h2>Planning</h2>
   <div class="wnav"><button class="btn" data-act="wk" data-n="-7" aria-label="Semaine précédente">‹</button><b id="wlabel"></b><button class="btn" data-act="wk" data-n="7" aria-label="Semaine suivante">›</button><button class="btn" data-act="wk" data-n="0">Auj.</button></div>
+  <button class="btn wide" data-act="bal" style="margin-bottom:8px">Répartir les repos du mois</button>
   <p class="legend" id="legend"></p>
   <div class="pg" id="pg"></div>
 </section>
@@ -266,7 +269,8 @@ const codeName=c=>c==='r'?'Repos':shiftOf(c).name;
 const K=(d,s)=>d+'|'+s;
 const person=id=>S.people.find(p=>p.id===id);
 const nameOf=id=>{const p=person(id);return p?p.name:'?'};
-const baseOf=(p,date)=>p.rest.includes(dow(date))?'r':p.shift;
+const restOf=(p,date)=>{const pl=(p.plans||[]).find(x=>x.from<=date&&(!x.to||date<=x.to));return pl?pl.rest:p.rest};
+const baseOf=(p,date)=>restOf(p,date).includes(dow(date))?'r':p.shift;
 const planOf=(p,date)=>(S.over[date]&&S.over[date][p.id])||baseOf(p,date);
 const cur=()=>S.drafts[K(S.sel.date,S.sel.shift)]||null;
 
@@ -280,7 +284,7 @@ function norm(){
     const used=new Set();arr(S.posts).forEach(p=>{if(!p)return;p.swap=null;if(!p.color||used.has(p.color))p.color=COLORS.find(c=>!used.has(c))||p.color;used.add(p.color)});
   }
   if(typeof S.split!=='boolean')S.split=true;
-  S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))]}));
+  S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))],plans:arr(p.plans).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.from)&&Array.isArray(x.rest)).map(x=>({from:String(x.from),to:/^\d{4}-\d{2}-\d{2}$/.test(x.to||'')?x.to:'',rest:[...new Set(x.rest.map(Number).filter(n=>n>=0&&n<7))]})).sort((a,b)=>a.from.localeCompare(b.from))}));
   S.posts=arr(S.posts).filter(p=>p&&p.id&&p.name);
   const sh=arr(S.shifts);S.shifts=defShifts().map(d=>{const f=sh.find(x=>x&&x.id===d.id)||{};const r=Object.assign({},d,f,{id:d.id});if(!r.name)r.name=d.name;return r});
   S.over=obj(S.over);S.att=obj(S.att);S.cpost=obj(S.cpost);S.drafts=obj(S.drafts);
@@ -523,7 +527,7 @@ function renderEquipe(){
   let h='';
   for(const sid of SIDS){
     const g=S.people.filter(p=>p.shift===sid&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!g.length)continue;
-    h+=`<h3 class="gh2">${esc(shiftOf(sid).name)} <small>${g.length}</small></h3><ul class="list">${g.map(p=>`<li><button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}${p.role==='chef'?'<small class="ct" style="display:inline-block">chef</small>':''}</b><small>${p.rest.length?'Repos : '+p.rest.slice().sort().map(i=>WD[i]).join(', '):'Aucun jour de repos fixe'}</small></span><span class="chev">›</span></button></li>`).join('')}</ul>`;
+    h+=`<h3 class="gh2">${esc(shiftOf(sid).name)} <small>${g.length}</small></h3><ul class="list">${g.map(p=>`<li><button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}${p.role==='chef'?'<small class="ct" style="display:inline-block">chef</small>':''}</b><small>${restOf(p,today()).length?'Repos : '+restOf(p,today()).slice().sort().map(i=>WD[i]).join(', '):'Aucun jour de repos fixe'}${(p.plans||[]).some(x=>x.from>today())?' · période programmée':''}</small></span><span class="chev">›</span></button></li>`).join('')}</ul>`;
   }
   $('#elist').innerHTML=h;
   const ns=$('#nshift'),v=ns.value||'m';ns.innerHTML=SIDS.map(s=>`<option value="${s}">${esc(shiftOf(s).name)}</option>`).join('');ns.value=v;
@@ -582,9 +586,62 @@ function personSheet(){
   sheet(p.name,`<label class="lab">Nom<input id="pname" value="${esc(p.name)}" maxlength="40" style="margin-top:4px"></label>
   <span class="lab">Rôle</span>${seg('prole',[['op','Opérateur'],['chef','Chef d’équipe']],p.role)}
   <span class="lab">Shift habituel</span>${seg('pshift',SIDS.map(s=>[s,shiftOf(s).name]),p.shift)}
-  <span class="lab">Jours de repos chaque semaine</span><div class="days">${WDL.map((l,i)=>`<button class="${p.rest.includes(i)?'on':''}" data-act="prest" data-v="${i}" aria-label="${WD[i]}" aria-pressed="${p.rest.includes(i)}">${l}</button>`).join('')}</div>
+  <span class="lab">Jours de repos habituels</span><div class="days">${WDL.map((l,i)=>`<button class="${p.rest.includes(i)?'on':''}" data-act="prest" data-v="${i}" aria-label="${WD[i]}" aria-pressed="${p.rest.includes(i)}">${l}</button>`).join('')}</div>
+  ${(p.plans||[]).length?`<span class="lab">Repos fixés par période (prioritaires)</span><ul class="list cp">${p.plans.map((x,i)=>`<li><span>Du ${esc(fmtShort(x.from))} au ${x.to?esc(fmtShort(x.to)):'…'}<small style="display:block;text-align:left">Repos : ${x.rest.length?x.rest.slice().sort().map(j=>WD[j]).join(', '):'aucun'}</small></span><button class="x" data-act="delplan" data-i="${i}" aria-label="Supprimer cette période">×</button></li>`).join('')}</ul>`:''}
   <p class="sub" style="margin-top:10px">Pour un changement ponctuel (un jour sur un autre shift, un repos décalé, un congé), touche la case du jour dans Planning.</p>
   <button class="btn wide" data-act="delp" data-id="${esc(p.id)}">Retirer de l’équipe</button>`);
+}
+let balYm='',balN=2;
+function nextMonthDefault(){const t=today(),d=dt(t);if(d.getDate()<15)return t.slice(0,7);const x=new Date(d.getFullYear(),d.getMonth()+1,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')}
+function monthRange(ym){const[y,m]=ym.split('-').map(Number);return{from:ym+'-01',to:ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')}}
+// Repos consécutifs, départs répartis à intervalles réguliers sur la semaine : écart d'au plus 1 personne entre les jours
+function balance(group,n){
+  const N=group.length,res={},left=group.map((_,k)=>Math.floor(k*7/N)%7),dist=(a,b)=>{const d=Math.abs(a-b)%7;return Math.min(d,7-d)};
+  const hab=p=>{if(!p.rest.length)return null;const s=p.rest.find(d=>!p.rest.includes((d+6)%7));return s==null?Math.min(...p.rest):s};
+  const put=(p,s)=>{res[p.id]=[...Array(n)].map((_,j)=>(s+j)%7)};
+  // d'abord ceux qui ont déjà des repos habituels : on garde le départ le plus proche possible
+  for(const p of group.filter(p=>hab(p)!=null)){let bi=0;for(let i=1;i<left.length;i++)if(dist(left[i],hab(p))<dist(left[bi],hab(p)))bi=i;put(p,left.splice(bi,1)[0])}
+  for(const p of group.filter(p=>hab(p)==null))put(p,left.shift());
+  return res;
+}
+function balPlan(){
+  const out=[],need=S.posts.reduce((a,p)=>a+(p.places>0?p.places:0),0);
+  for(const sid of SIDS){
+    const ord=byName;
+    const ops=S.people.filter(p=>p.shift===sid&&p.role!=='chef').sort(ord),chefs=S.people.filter(p=>p.shift===sid&&p.role==='chef').sort(ord);
+    if(!ops.length&&!chefs.length)continue;
+    const a=balance(ops,balN),c=balance(chefs,balN);
+    const work=[0,1,2,3,4,5,6].map(d=>ops.filter(p=>!a[p.id].includes(d)).length),cw=[0,1,2,3,4,5,6].map(d=>chefs.filter(p=>!c[p.id].includes(d)).length);
+    out.push({sid,ops,chefs,rest:Object.assign({},a,c),work,cw,need});
+  }
+  return out;
+}
+function balSheet(){
+  const{from,to}=monthRange(balYm),plan=balPlan(),mn=monthName(balYm);
+  let h=`<div class="wnav"><button class="btn" data-act="balmo" data-n="-1" aria-label="Mois précédent">‹</button><b>${esc(mn.replace(/^./,c=>c.toUpperCase()))}</b><button class="btn" data-act="balmo" data-n="1" aria-label="Mois suivant">›</button></div>
+  <p class="sub">Chaque personne reçoit des jours de repos fixes et consécutifs, du ${esc(fmtShort(from))} au ${esc(fmtShort(to))}, répartis pour avoir le même nombre de présents chaque jour dans chaque shift. Les autres mois ne changent pas.</p>
+  <span class="lab">Jours de repos par semaine</span><div class="seg">${[1,2,3].map(n=>`<button class="${n===balN?'on':''}" data-act="baln" data-v="${n}">${n} jour${n>1?'s':''}</button>`).join('')}</div>`;
+  if(!plan.length)h+='<p class="empty sm" style="margin-top:12px">Ajoute d’abord ton équipe dans l’onglet Équipe.</p>';
+  for(const g of plan){
+    const lo=Math.min(...g.work),hi=Math.max(...g.work),N=g.ops.length;
+    h+=`<h3 class="gh2">${esc(shiftOf(g.sid).name)} <small>${plural(N,'opérateur')}${g.chefs.length?' · '+plural(g.chefs.length,'chef'):''}</small></h3>`;
+    if(N){
+      h+=`<div class="wk">${g.work.map((v,d)=>`<div><small>${WD[d]}</small><b class="${g.need&&v<g.need?'low':''}">${v}</b></div>`).join('')}</div>`;
+      h+=`<p class="sub">${lo===hi?`<b>${plural(lo,'opérateur')} présent${lo>1?'s':''} chaque jour.</b>`:`<b>${lo} ou ${hi} opérateurs présents selon les jours.</b> Avec ${N} personne${N>1?'s':''} et ${balN} jour${balN>1?'s':''} de repos chacune, un nombre identique tous les jours demande un effectif multiple de 7 (7, 14, 21…). C’est la répartition la plus égale possible.`}${g.need&&lo<g.need?` <b>Attention : moins de ${g.need} opérateurs certains jours</b> pour ${g.need} places à tenir.`:''}</p>`;
+    }
+    if(g.chefs.length>1||(g.chefs.length===1&&N))h+=g.chefs.length?`<p class="sub">Chefs d’équipe présents par jour : ${g.cw.join(' · ')}${Math.min(...g.cw)===0?' (aucun chef certains jours)':''}</p>`:'';
+    h+=`<ul class="list cp">${g.chefs.concat(g.ops).map(p=>`<li><span>${esc(p.name)}${p.role==='chef'?'<small class="ct">chef</small>':''}</span><small>Repos : ${g.rest[p.id].map(j=>WD[j]).join(', ')}</small></li>`).join('')}</ul>`;
+  }
+  if(plan.length)h+=`<button class="btn pri wide" data-act="balapply">Appliquer pour ${esc(mn)}</button><p class="sub" style="margin-top:8px">Les changements ponctuels déjà notés dans le Planning restent prioritaires. Tu pourras modifier ensuite les repos d’une personne dans Équipe.</p>`;
+  sheet('Répartir les repos',h);
+}
+function applyBalance(){
+  const{from,to}=monthRange(balYm);let n=0;
+  for(const g of balPlan())for(const p of g.chefs.concat(g.ops)){
+    p.plans=(p.plans||[]).filter(x=>!(x.from<=to&&(!x.to||x.to>=from)));
+    p.plans.push({from,to,rest:g.rest[p.id]});p.plans.sort((a,b)=>a.from.localeCompare(b.from));n++;
+  }
+  S.week=weekStart(from<today()?today():from);closeSheet();touch();go('planning');toast('Repos fixés pour '+plural(n,'personne')+' en '+monthName(balYm));
 }
 function cellSheet(pid,date){
   const p=person(pid);if(!p)return;const c=planOf(p,date),base=baseOf(p,date);
@@ -708,6 +765,11 @@ document.addEventListener('click',e=>{
     case'again2':redraw2();break;
     case'mv':if(d){const G=b.dataset.h==='2'&&d.groups2?d.groups2:d.groups,to=b.dataset.to;for(const k in G)G[k]=G[k].filter(x=>x!==id);(G[to]=G[to]||[]).push(id);d.saved=false;d.warn='';closeSheet();touch();render()}break;
     case'sw':if(d){const G=b.dataset.h==='2'&&d.groups2?d.groups2:d.groups,o=b.dataset.o,ga=groupOf(id,G),gb=groupOf(o,G);if(ga&&gb){G[ga]=G[ga].map(x=>x===id?o:x);G[gb]=G[gb].map(x=>x===o?id:x);d.saved=false;d.warn=''}closeSheet();touch();render()}break;
+    case'bal':balYm=nextMonthDefault();balN=2;balSheet();break;
+    case'balmo':{const[y,m]=balYm.split('-').map(Number),x=new Date(y,m-1+(+b.dataset.n),1);balYm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');balSheet();break}
+    case'baln':balN=+b.dataset.v;balSheet();break;
+    case'balapply':applyBalance();break;
+    case'delplan':{const p=person(editId);if(!p||!p.plans)break;p.plans.splice(+b.dataset.i,1);touch();personSheet();render();toast('Période supprimée');break}
     case'wk':S.week=+b.dataset.n?addDays(S.week,+b.dataset.n):weekStart(today());saveLocal();renderPlanning();break;
     case'cell':cellSheet(id,b.dataset.d);break;
     case'setcell':{const p=person(id),date=b.dataset.d,c=b.dataset.c;if(!p)break;const m=S.over[date]||(S.over[date]={});if(c===baseOf(p,date))delete m[id];else m[id]=c;if(!Object.keys(m).length)delete S.over[date];closeSheet();touch();render();toast(p.name+' : '+codeName(c)+' le '+fmtDate(date));break}
@@ -757,7 +819,7 @@ $('#addP').addEventListener('submit',e=>{
   e.preventDefault();const ta=$('#names'),shift=$('#nshift').value||'m',role=$('#nrole').value==='chef'?'chef':'op';
   const list=ta.value.split(/[\n,;]+/).map(s=>s.trim().replace(/\s+/g,' ').slice(0,40)).filter(Boolean);if(!list.length)return;
   const have=new Set(S.people.map(p=>p.name.toLowerCase()));let added=0,dup=0;
-  for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,role,shift,rest:[]});added++}
+  for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,role,shift,rest:[],plans:[]});added++}
   ta.value='';touch();render();toast(plural(added,'personne')+' ajoutée'+(added>1?'s':'')+' au shift '+shiftOf(shift).name+(dup?' · '+dup+' déjà dans l’équipe':''));
 });
 $('#addT').addEventListener('submit',e=>{e.preventDefault();if(addPost($('#tname').value))$('#tname').value=''});
