@@ -192,14 +192,14 @@ nav.tabs button.on{color:var(--acc)}
   <p class="sub" id="tsum"></p>
   <form id="addT" class="row"><input id="tname" placeholder="Nouveau poste" aria-label="Nom du nouveau poste" maxlength="30" style="flex:1 1 160px"><button class="btn" type="submit">Créer</button></form>
 </section>
-<section class="view" data-v="historique"><h2>Historique</h2><p class="sub">Chaque dispatch enregistré ou partagé s’ajoute ici. C’est ce qui permet la rotation&nbsp;: quand c’est possible, personne ne retombe sur le même poste que les fois précédentes.</p><div id="hlist"></div>
+<section class="view" data-v="historique"><h2>Historique</h2><p class="sub">Chaque dispatch enregistré ou partagé s’ajoute ici. C’est ce qui permet la règle des 2 jours&nbsp;: personne ne reprend un poste qu’il a tenu lors de son dernier jour de travail. Pense à enregistrer ou partager chaque dispatch.</p><div id="hlist"></div>
   <h3 class="h3">Sauvegarde et partage</h3>
   <p class="sub">Ton équipe, ton planning, tes postes et ton historique sont enregistrés sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps, ou pour tout transférer sur un autre téléphone ou à un collègue.</p>
   <div class="row"><button class="btn" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp">Restaurer</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
   <div class="row" style="margin-top:8px"><button class="btn" data-act="shareapp">Partager l’app avec un collègue</button><button class="btn" data-act="instshow">Comment l’installer</button></div>
 </section>
 </main>
-<div class="dock"><div class="in"><label class="sw"><input type="checkbox" id="rot"><span>Rotation</span></label><button class="btn pri" id="go" data-act="go">Dispatcher</button></div></div>
+<div class="dock"><div class="in"><label class="sw"><input type="checkbox" id="rot"><span style="line-height:1.15">Pas 2 jours<br>de suite</span></label><button class="btn pri" id="go" data-act="go">Dispatcher</button></div></div>
 <nav class="tabs">
   <button data-act="tab" data-t="dispatch"><svg viewBox="0 0 24 24"><path d="M3 12h6l4-6h8M9 12l4 6h8M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>Dispatch<i class="bd" id="rbadge" hidden></i></button>
   <button data-act="tab" data-t="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>Planning</button>
@@ -220,7 +220,6 @@ const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 const byName=(a,b)=>a.name.localeCompare(b.name,'fr');
 const nm=a=>a&&a.length?a.map(m=>m.name+(m.chef?' (chef)':'')).join(', '):'—';
 const COLORS=['#d6127e','#1f7a8c','#a8551b','#6a4c93','#5b6b2e','#c44536','#2d6a4f','#b07d12'];
-const W=[100,30,12,5,2];
 const LS='dispatch-postes-v1';
 const TABS=['dispatch','planning','equipe','reglages','historique'];
 const SIDS=['m','a','n'];
@@ -293,17 +292,20 @@ function roster(date,sh){
 }
 function setPres(pid,v){const k=K(S.sel.date,S.sel.shift);(S.pres[k]=S.pres[k]||{})[pid]=v}
 
-/* ---- dispatch ---- */
-function pastEntries(){const c=cur(),ex=c&&c.id;return S.history.filter(h=>h.id!==ex)}
-function penalties(people){
-  const pen={},k={};people.forEach(p=>{pen[p.id]={};k[p.id]=0});
-  const add=(id,post,w)=>{pen[id][post]=(pen[id][post]||0)+w};
-  for(const h of pastEntries()){
+/* ---- dispatch : vrai tirage au sort, avec deux règles ----
+   1. personne ne reprend un poste tenu lors de son dernier jour de travail (règle activable)
+   2. après la pause, personne ne garde son poste du début de shift */
+function lastDay(date){
+  const m={};
+  for(const h of S.history){
+    if(!(String(h.date)<date))continue;
     const pp=perPerson(h);
-    for(const id in pp){if(!pen[id]||k[id]>=W.length)continue;const w=W[k[id]++],x=pp[id];if(x.p1)add(id,x.p1,w);if(x.p2&&x.p2!==x.p1)add(id,x.p2,w*.6)}
+    for(const id in pp)if(!m[id]){const x=pp[id];m[id]={date:h.date,posts:[x.p1,x.p2].filter(Boolean),txt:(x.n1||'?')+(x.n2&&x.p2!==x.p1?' → '+x.n2:'')}}
   }
-  return pen;
+  return m;
 }
+function forbid1(people,date){const ld=S.rotation?lastDay(date):{},f={};people.forEach(p=>f[p.id]=new Set(ld[p.id]?ld[p.id].posts:[]));return f}
+function forbid2(people,date,first){const f=forbid1(people,date);people.forEach(p=>{const k=groupOf(p.id,first);if(k)f[p.id].add(k)});return f}
 function capacities(n){
   const cap={},fixed=S.posts.filter(p=>p.places>0),auto=S.posts.filter(p=>!(p.places>0));
   S.posts.forEach(p=>cap[p.id]=0);
@@ -319,36 +321,15 @@ function capacities(n){
   }
   return{cap,warn};
 }
-function assign(people,cap,rotation){
+function draw(people,cap,forbid){
   const ids=Object.keys(cap).filter(k=>cap[k]>0);
   const blank=()=>{const g={};Object.keys(cap).forEach(k=>g[k]=[]);return g};
-  if(!rotation){
-    const slots=[];ids.forEach(k=>{for(let i=0;i<cap[k];i++)slots.push(k)});shuffle(slots);
-    const g=blank();shuffle(people.slice()).forEach((p,i)=>(g[slots[i]]||(g.reserve=g.reserve||[])).push(p.id));return g;
-  }
-  const pen=penalties(people);let best=null,bs=Infinity;
-  for(let t=0;t<400&&bs>0;t++){
-    const left={...cap},g=blank();let sc=0;
-    for(const p of shuffle(people.slice())){
-      let pick=null,min=Infinity;
-      for(const k of shuffle(ids.slice()))if(left[k]>0){const v=pen[p.id][k]||0;if(v<min){min=v;pick=k}}
-      if(pick===null){(g.reserve=g.reserve||[]).push(p.id);continue}
-      left[pick]--;g[pick].push(p.id);sc+=min;
-    }
-    if(sc<bs){bs=sc;best=g}
-  }
-  return best;
-}
-function assign2(people,cap,first,rotation){
-  const firstOf={};for(const k in first)for(const id of first[k]||[])firstOf[id]=k;
-  const ids=Object.keys(cap).filter(k=>cap[k]>0),pen=rotation?penalties(people):{};
-  const blank=()=>{const g={};Object.keys(cap).forEach(k=>g[k]=[]);return g};
   let best=null,bs=Infinity;
-  for(let t=0;t<800&&bs>0;t++){
+  for(let t=0;t<1000&&bs>0;t++){
     const left={...cap},g=blank();let sc=0;
     for(const p of shuffle(people.slice())){
-      let pick=null,min=Infinity;
-      for(const k of shuffle(ids.slice()))if(left[k]>0){const v=(k===firstOf[p.id]?1000:0)+((pen[p.id]||{})[k]||0);if(v<min){min=v;pick=k}}
+      const f=forbid[p.id];let pick=null,min=Infinity;
+      for(const k of shuffle(ids.slice()))if(left[k]>0){const v=f&&f.has(k)?1:0;if(v<min){min=v;pick=k}}
       if(pick===null){(g.reserve=g.reserve||[]).push(p.id);continue}
       left[pick]--;g[pick].push(p.id);sc+=min;
     }
@@ -360,7 +341,7 @@ function capOf(groups){const c={};for(const k in groups)c[k]=(groups[k]||[]).len
 function redraw2(){
   const d=cur();if(!d)return;const al=new Set(S.people.map(p=>p.id));
   const people=[].concat(...Object.values(d.groups)).filter(id=>al.has(id)).map(id=>person(id));
-  d.groups2=assign2(people,capOf(d.groups),d.groups,S.rotation);d.saved=false;animate=true;touch();render();toast('Nouveau tirage après la pause');
+  d.groups2=draw(people,capOf(d.groups),forbid2(people,d.date,d.groups));d.saved=false;animate=true;touch();render();toast('Nouveau tirage après la pause');
 }
 function runDispatch(again){
   const{date,shift}=S.sel,R=roster(date,shift),people=R.onPost;
@@ -369,8 +350,8 @@ function runDispatch(again){
   const prev=cur(),d={id:prev?prev.id:uid(),ts:prev?prev.ts||0:0,date,shift,groups:{},warn:'',saved:false};
   S.drafts[K(date,shift)]=d;
   const{cap,warn}=capacities(people.length);
-  d.groups=assign(people,cap,S.rotation);d.warn=warn;
-  if(S.split)d.groups2=assign2(people,cap,d.groups,S.rotation);
+  d.groups=draw(people,cap,forbid1(people,date));d.warn=warn;
+  if(S.split)d.groups2=draw(people,cap,forbid2(people,date,d.groups));
   S.dv='result';animate=true;touch();render();window.scrollTo(0,0);
   if(again)toast('Nouveau tirage');
 }
@@ -400,11 +381,6 @@ function perPerson(e){
   e.groups.forEach(g=>g.people.forEach(p=>{m[p.id]={p1:g.postId,n1:g.post}}));
   (e.reserve||[]).forEach(p=>{m[p.id]={p1:'reserve',n1:'réserve'}});
   if(hasAfter(e)){const am=afterMap(e);for(const k in am)for(const p of am[k]){const x=m[p.id]=m[p.id]||{};x.p2=k;x.n2=postName(k)}}
-  return m;
-}
-function lastMap(){
-  const m={};
-  for(const h of pastEntries()){const pp=perPerson(h);for(const id in pp)if(!m[id]){const x=pp[id];m[id]={postId:x.p1,txt:(x.n1||'?')+(x.n2&&x.p2!==x.p1?' → '+x.n2:'')}}}
   return m;
 }
 function message(e){
@@ -440,13 +416,13 @@ function renderDispatch(){
   if(res)renderResult(d);else renderPrep();
 }
 function renderPrep(){
-  const{date,shift}=S.sel,R=roster(date,shift),last=lastMap(),sh=shiftOf(shift),d=cur();
+  const{date,shift}=S.sel,R=roster(date,shift),last=lastDay(date),sh=shiftOf(shift),d=cur();
   const seg=SIDS.map(id=>{const s=shiftOf(id);return`<button class="${id===shift?'on':''}" data-act="selshift" data-s="${id}"><b>${esc(s.name)}</b><small>${esc(hoursTxt(s)||'à définir')}</small></button>`}).join('');
   const info=[hoursTxt(sh)?'Horaires '+hoursTxt(sh):'Horaires à définir dans Réglages',pauseTxt(sh)?'pause '+pauseTxt(sh):''].filter(Boolean).join(' · ');
   const chefList=[...S.people].sort(byName).filter(p=>p.role==='chef'&&(planOf(p,date)===shift||R.st(p)>0));
   const ops=R.sched.filter(p=>p.role!=='chef');
   const others=R.others.filter(p=>!(p.role==='chef'&&R.st(p)>0));
-  const opRow=(p,note)=>`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${R.st(p)>0?' checked':''}><span><b>${esc(p.name)}</b>${note?`<small>${esc(note)}</small>`:last[p.id]?`<small>Dernière fois : ${esc(last[p.id].txt)}</small>`:''}</span></label></li>`;
+  const opRow=(p,note)=>`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${R.st(p)>0?' checked':''}><span><b>${esc(p.name)}</b>${note?`<small>${esc(note)}</small>`:last[p.id]?`<small>Dernier jour (${esc(fmtShort(last[p.id].date))}) : ${esc(last[p.id].txt)}</small>`:''}</span></label></li>`;
   const chefRow=p=>{const s=R.st(p);return`<li><label class="pp"><input type="checkbox" data-act="pres" data-id="${esc(p.id)}"${s>0?' checked':''}><span><b>${esc(p.name)}</b><small>${s===0?'Absent':s===2?'Encadre et tient un poste':'Encadre'}${planOf(p,date)!==shift?' · '+esc(codeName(planOf(p,date)))+' d’habitude ce jour':''}</small></span></label><label class="sw"><input type="checkbox" data-act="chefpost" data-id="${esc(p.id)}"${s===2?' checked':''}${s===0?' disabled':''}><span>Poste</span></label></li>`};
   const present=ops.filter(p=>R.st(p)>0).length;
   let h=`<div class="selbar"><label>Jour<input type="date" id="sdate" value="${esc(date)}"></label></div><div class="seg sh">${seg}</div><p class="sub" style="margin-top:8px">${esc(info)}</p>`;
@@ -461,17 +437,19 @@ function renderPrep(){
   $('#go').textContent='Dispatcher ('+R.onPost.length+')';$('#go').disabled=!R.onPost.length;$('#rot').checked=!!S.rotation;
 }
 function renderResult(d){
-  const e=snapshot(d),two=hasAfter(e),am=two?afterMap(e):{},last=lastMap(),one=two?'':' one',pp=perPerson(e);let i=0,reps=0;
-  const conf=two?Object.keys(pp).filter(id=>pp[id].p1&&pp[id].p1===pp[id].p2):[];
+  const e=snapshot(d),two=hasAfter(e),am=two?afterMap(e):{},last=S.rotation?lastDay(e.date):{},one=two?'':' one',pp=perPerson(e);let i=0;
+  const same=two?Object.keys(pp).filter(id=>pp[id].p1&&pp[id].p1===pp[id].p2):[];
+  const prevBad=Object.keys(pp).filter(id=>last[id]&&[pp[id].p1,pp[id].p2].some(k=>k&&last[id].posts.includes(k)));
+  const bad=(id,k)=>(same.includes(id)&&k===pp[id].p1)||(!!last[id]&&last[id].posts.includes(k));
   const tag=m=>m.chef?'<small class="ct">chef</small>':'';
-  const chips=(list,pid,half)=>list&&list.length?list.map(m=>{const rep=half===1&&last[m.id]&&last[m.id].postId===pid,cf=conf.includes(m.id);if(rep)reps++;return`<button class="chip${rep?' rep':''}${cf?' conf':''}" style="--i:${i++}" data-act="move" data-h="${half}" data-id="${esc(m.id)}">${esc(m.name)}${tag(m)}</button>`}).join(''):'<span class="none">—</span>';
+  const chips=(list,pid,half)=>list&&list.length?list.map(m=>{const cf=bad(m.id,pid);return`<button class="chip${cf?' conf':''}" style="--i:${i++}" data-act="move" data-h="${half}" data-id="${esc(m.id)}">${esc(m.name)}${tag(m)}</button>`}).join(''):'<span class="none">—</span>';
   let rows=`<div class="tr th${one}"><span>Poste</span><span>${two?'Avant la pause':'Affectés'}</span>${two?'<span>Après la pause</span>':''}</div>`;
   rows+=e.groups.map(g=>`<div class="tr${one}" style="--c:${esc(g.color)}"><div class="pc"><b>${esc(g.post)}</b></div><div class="cell">${chips(g.people,g.postId,1)}</div>${two?`<div class="cell">${chips(am[g.postId],g.postId,2)}</div>`:''}</div>`).join('');
   if(e.reserve.length||(two&&am.reserve.length))rows+=`<div class="tr res${one}"><div class="pc"><b>Réserve</b></div><div class="cell">${chips(e.reserve,'reserve',1)}</div>${two?`<div class="cell">${chips(am.reserve,'reserve',2)}</div>`:''}</div>`;
   const n=e.groups.reduce((a,g)=>a+g.people.length,0)+e.reserve.length;
   const info=[e.hours?'Horaires '+e.hours:'',e.pause?'pause '+e.pause:''].filter(Boolean).join(' · ');
-  const confTxt=conf.length?`<p class="warn">${esc(conf.map(nameOf).join(', '))} ${conf.length>1?'gardent':'garde'} le même poste après la pause (contour rouge). Touche le nom pour le changer, ou refais le tirage de l’après-pause.</p>`:'';
-  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}${confTxt}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${two?' Après la pause, chacun change de poste au hasard.':''}${reps?' Pointillés&nbsp;: même poste de départ que la dernière fois.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button>${two?'<button class="btn full" data-act="again2">Nouveau tirage après la pause</button>':''}</div>`;
+  const confTxt=(same.length?`<p class="warn">${esc(same.map(nameOf).join(', '))} ${same.length>1?'gardent':'garde'} le même poste après la pause (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'')+(prevBad.length?`<p class="warn">${esc(prevBad.map(nameOf).join(', '))} ${prevBad.length>1?'reprennent':'reprend'} un poste tenu lors de son dernier jour de travail (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'');
+  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}${confTxt}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${two?' Après la pause, chacun change de poste au hasard.':''}${S.rotation?' Personne ne reprend un poste tenu lors de son dernier jour de travail.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button>${two?'<button class="btn full" data-act="again2">Nouveau tirage après la pause</button>':''}</div>`;
   animate=false;refreshActs();
 }
 function refreshActs(){
@@ -631,7 +609,7 @@ document.addEventListener('change',e=>{
   if(act==='pres'){const p=person(t.dataset.id);if(p){setPres(p.id,t.checked?1:0);touch();renderDispatch();renderTabs()}}
   else if(act==='chefpost'){setPres(t.dataset.id,t.checked?2:1);touch();renderDispatch()}
   else if(t.id==='sdate'){S.sel.date=t.value||today();S.dv=cur()?'result':'prep';t.blur();saveLocal();render()}
-  else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Rotation activée':'Tirage au sort pur, sans rotation')}
+  else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Règle activée : jamais le même poste 2 jours de suite':'Tirage au sort sans la règle des 2 jours')}
   else if(t.id==='pname'){const p=person(editId),v=t.value.trim().replace(/\s+/g,' ').slice(0,40);if(p&&v){p.name=v;$('#shT').textContent=v;touch();render()}}
   else if(act==='rename'){const p=S.posts.find(x=>x.id===t.dataset.id),v=t.value.trim().replace(/\s+/g,' ');if(p&&v)p.name=v.slice(0,30);t.blur();touch();render()}
   else if(t.id==='splitsw'){S.split=t.checked;touch();toast(t.checked?'Après la pause : nouveau tirage, chacun change de poste':'Un seul tirage pour tout le shift')}
