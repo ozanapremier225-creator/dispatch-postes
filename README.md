@@ -2,7 +2,8 @@
 
 Application web installable (iPhone et Android) pour organiser une équipe d'entrepôt :
 
-- **Équipe** : chaque personne avec son rôle (opérateur ou chef d'équipe), son shift habituel (Matin, Après-midi, Nuit) et ses jours de repos de la semaine.
+- **Équipe** : fiche complète par personne — rôle (opérateur ou chef d'équipe), shift habituel, jours de repos, matricule, téléphone, type de contrat (CDI, CDD, intérim avec agence, alternance, stage), date d'entrée et de fin, ancienneté, postes maîtrisés, note. Alertes fins de contrat et arrivées, archivage des départs, export Excel de l'équipe.
+- **Dates de contrat** appliquées partout : avant l'entrée et après la fin, la personne n'apparaît ni au planning, ni au dispatch, ni dans les présences.
 - **Répartition des repos** : pour un mois donné, jours de repos fixes et consécutifs pour chacun, équilibrés par shift pour avoir le même nombre de présents chaque jour (aperçu avant d'appliquer, les autres mois ne changent pas).
 - **Planning** : vue de la semaine ; une case touchée = changement ponctuel (autre shift, repos décalé, congé). Compteur d'opérateurs par shift et par jour.
 - **Dispatch** : on choisit le jour et le shift, les personnes prévues sont cochées automatiquement. Le chef d'équipe est affiché et peut aussi tenir un poste.

@@ -118,6 +118,14 @@ input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--li
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 8px}.wk div{background:var(--card);border:1.5px solid var(--line);border-radius:10px;text-align:center;padding:4px 0}.wk small{display:block;font-size:11px;color:var(--mute);font-weight:700}.wk b{font-size:18px;font-variant-numeric:tabular-nums}.wk b.low{color:var(--brown)}
 .list.cp li{min-height:44px;font-size:15px;justify-content:space-between}.list.cp li small{color:var(--mute);text-align:right}
 .days{display:flex;gap:6px;flex-wrap:wrap}
+.days.sk button{width:auto;padding:0 12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.g2 input,.g2 select,.sheet label input{margin-top:4px}
+.sheet .sel{display:block;width:100%;margin-top:4px}
+.sh5{font-size:15px;font-weight:800;color:var(--acc);margin:18px 0 0;border-top:1px solid var(--line);padding-top:12px}
+.alert{background:var(--warnbg);border:1.5px solid var(--brown);border-radius:14px;padding:8px 14px;margin:6px 0 12px}.alert>b{display:block;margin:4px 0 2px}
+.alert .pr{min-height:48px;border-top:1px solid color-mix(in srgb,var(--brown) 30%,transparent)}.alert .pr:first-of-type{border-top:0}
+.c.cx{display:grid;place-items:center;background:transparent;border:1.5px dashed var(--line);color:var(--mute);cursor:default}
+.oth.arch{margin-top:18px}
 .days button{width:42px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;color:var(--ink)}
 .days button.on{background:var(--brown);border-color:var(--brown);color:#fff}
 .hist{background:var(--card);border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px}
@@ -191,9 +199,12 @@ small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!imp
   <h2>Équipe</h2>
   <p class="sub" id="esum"></p>
   <div id="qwrap" hidden><input id="q" type="search" placeholder="Chercher un nom" aria-label="Chercher un nom" style="margin-bottom:6px"></div>
+  <div id="ealert"></div>
   <div id="elist"></div>
   <form id="addP" class="addf" style="margin-top:18px"><label for="names" class="lbl">Ajouter des personnes</label><textarea id="names" rows="3" placeholder="Un nom par ligne, ou séparés par des virgules"></textarea>
-    <div class="row"><select id="nshift" class="sel" aria-label="Shift habituel"></select><select id="nrole" class="sel" aria-label="Rôle"><option value="op">Opérateur</option><option value="chef">Chef d’équipe</option></select><button class="btn" type="submit">Ajouter</button></div></form>
+    <div class="row"><select id="nshift" class="sel" aria-label="Shift habituel"></select><select id="nrole" class="sel" aria-label="Rôle"><option value="op">Opérateur</option><option value="chef">Chef d’équipe</option></select><select id="nctype" class="sel" aria-label="Type de contrat"></select><button class="btn" type="submit">Ajouter</button></div></form>
+  <p class="sub" style="margin-top:8px">Touche ensuite un nom pour compléter sa fiche : contrat, dates, matricule, téléphone, postes maîtrisés.</p>
+  <button class="btn wide" data-act="ecsv" style="margin-top:4px">Exporter l’équipe en tableau (Excel)</button>
 </section>
 <section class="view" data-v="reglages">
   <h2>Réglages</h2>
@@ -225,7 +236,7 @@ small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!imp
 <nav class="tabs">
   <button data-act="tab" data-t="dispatch"><svg viewBox="0 0 24 24"><path d="M3 12h6l4-6h8M9 12l4 6h8M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>Dispatch<i class="bd" id="rbadge" hidden></i></button>
   <button data-act="tab" data-t="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>Planning</button>
-  <button data-act="tab" data-t="equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Équipe</button>
+  <button data-act="tab" data-t="equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Équipe<i class="bd" id="ebadge" hidden></i></button>
   <button data-act="tab" data-t="presences"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 12l2.2 2.2 4.8-4.7M8.5 17.5h7"/></svg>Présences</button>
   <button data-act="tab" data-t="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Historique</button>
 </nav>
@@ -266,13 +277,19 @@ const defShifts=()=>[{id:'m',name:'Matin',start:'08:30',end:'16:30',pause:'',dur
 const shiftOf=id=>S.shifts.find(s=>s.id===id)||{id,name:id,start:'',end:'',pause:'',dur:60};
 const hoursTxt=s=>s.start&&s.end?fmtH(s.start)+' – '+fmtH(s.end):'';
 const pauseTxt=s=>s.pause?fmtH(s.pause)+' – '+fmtH(addMin(s.pause,+s.dur||60)):'';
-const codeName=c=>c==='r'?'Repos':shiftOf(c).name;
+const codeName=c=>c==='r'?'Repos':c==='x'?'Hors contrat':shiftOf(c).name;
+const CTYPES=[['cdi','CDI'],['cdd','CDD'],['interim','Intérim'],['alt','Alternance'],['stage','Stage'],['autre','Autre']];
+const ctName=c=>(CTYPES.find(x=>x[0]===c)||[0,''])[1];
+const inContract=(p,date)=>(!p.start||date>=p.start)&&(!p.end||date<=p.end);
+const overlaps=(p,from,to)=>(!p.start||p.start<=to)&&(!p.end||p.end>=from);
+const daysBetween=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
+function seniority(p){if(!p.start||p.start>today())return'';const a=dt(p.start),b=dt(p.end&&p.end<today()?p.end:today());let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;if(m<1){const d=daysBetween(p.start,isoOf(b));return plural(Math.max(d,0),'jour')}const y=Math.floor(m/12),r=m%12;return(y?y+(y>1?' ans':' an'):'')+(y&&r?' ':'')+(r?r+' mois':'')}
 const K=(d,s)=>d+'|'+s;
 const person=id=>S.people.find(p=>p.id===id);
 const nameOf=id=>{const p=person(id);return p?p.name:'?'};
 const restOf=(p,date)=>{const pl=(p.plans||[]).find(x=>x.from<=date&&(!x.to||date<=x.to));return pl?pl.rest:p.rest};
 const baseOf=(p,date)=>restOf(p,date).includes(dow(date))?'r':p.shift;
-const planOf=(p,date)=>(S.over[date]&&S.over[date][p.id])||baseOf(p,date);
+const planOf=(p,date)=>!inContract(p,date)?'x':(S.over[date]&&S.over[date][p.id])||baseOf(p,date);
 const cur=()=>S.drafts[K(S.sel.date,S.sel.shift)]||null;
 
 function defaults(){
@@ -285,7 +302,7 @@ function norm(){
     const used=new Set();arr(S.posts).forEach(p=>{if(!p)return;p.swap=null;if(!p.color||used.has(p.color))p.color=COLORS.find(c=>!used.has(c))||p.color;used.add(p.color)});
   }
   if(typeof S.split!=='boolean')S.split=true;
-  S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))],plans:arr(p.plans).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.from)&&Array.isArray(x.rest)).map(x=>({from:String(x.from),to:/^\d{4}-\d{2}-\d{2}$/.test(x.to||'')?x.to:'',rest:[...new Set(x.rest.map(Number).filter(n=>n>=0&&n<7))]})).sort((a,b)=>a.from.localeCompare(b.from))}));
+  S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))],plans:arr(p.plans).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.from)&&Array.isArray(x.rest)).map(x=>({from:String(x.from),to:/^\d{4}-\d{2}-\d{2}$/.test(x.to||'')?x.to:'',rest:[...new Set(x.rest.map(Number).filter(n=>n>=0&&n<7))]})).sort((a,b)=>a.from.localeCompare(b.from)),badge:String(p.badge||'').slice(0,30),phone:String(p.phone||'').slice(0,20),ctype:CTYPES.some(c=>c[0]===p.ctype)?p.ctype:'',agency:String(p.agency||'').slice(0,60),start:/^\d{4}-\d{2}-\d{2}$/.test(p.start||'')?p.start:'',end:/^\d{4}-\d{2}-\d{2}$/.test(p.end||'')?p.end:'',skills:arr(p.skills).map(String),note:String(p.note||'').slice(0,300),archived:!!p.archived}));
   S.posts=arr(S.posts).filter(p=>p&&p.id&&p.name);
   const sh=arr(S.shifts);S.shifts=defShifts().map(d=>{const f=sh.find(x=>x&&x.id===d.id)||{};const r=Object.assign({},d,f,{id:d.id});if(!r.name)r.name=d.name;return r});
   S.over=obj(S.over);S.att=obj(S.att);S.cpost=obj(S.cpost);S.drafts=obj(S.drafts);
@@ -318,7 +335,7 @@ function touch(){S.updated=Date.now();saveLocal()}
 function roster(date,sh){
   const k=K(date,sh),at=S.att[k]||{},cp=S.cpost[k]||{};
   const st=p=>{const r=at[p.id];if(r&&r.s==='a')return 0;if(planOf(p,date)===sh||r)return p.role==='chef'&&cp[p.id]?2:1;return 0};
-  const all=[...S.people].sort(byName);
+  const all=S.people.filter(p=>inContract(p,date)&&!(p.archived&&date>=today())).sort(byName);
   const sched=all.filter(p=>planOf(p,date)===sh);
   return{st,sched,others:all.filter(p=>planOf(p,date)!==sh),chefs:all.filter(p=>p.role==='chef'&&st(p)>0),onPost:all.filter(p=>st(p)>0&&(p.role!=='chef'||st(p)===2))};
 }
@@ -368,7 +385,7 @@ function draw(people,cap,forbid){
     const left={...cap},g=blank();let sc=0;
     for(const p of shuffle(people.slice())){
       const f=forbid[p.id];let pick=null,min=Infinity;
-      for(const k of shuffle(ids.slice()))if(left[k]>0){const v=f&&f.has(k)?1:0;if(v<min){min=v;pick=k}}
+      for(const k of shuffle(ids.slice()))if(left[k]>0){const v=(f&&f.has(k)?1:0)+(p.skills&&p.skills.length&&k!=='reserve'&&!p.skills.includes(k)?3:0);if(v<min){min=v;pick=k}}
       if(pick===null){(g.reserve=g.reserve||[]).push(p.id);continue}
       left[pick]--;g[pick].push(p.id);sc+=min;
     }
@@ -488,7 +505,9 @@ function renderResult(d){
   const e=snapshot(d),two=hasAfter(e),am=two?afterMap(e):{},last=S.rotation?lastDay(e.date):{},one=two?'':' one',pp=perPerson(e);let i=0;
   const same=two?Object.keys(pp).filter(id=>pp[id].p1&&pp[id].p1===pp[id].p2):[];
   const prevBad=Object.keys(pp).filter(id=>last[id]&&[pp[id].p1,pp[id].p2].some(k=>k&&last[id].posts.includes(k)));
-  const bad=(id,k)=>(same.includes(id)&&k===pp[id].p1)||(!!last[id]&&last[id].posts.includes(k));
+  const noSk=(id,k)=>{const q=person(id);return!!q&&q.skills.length>0&&!!k&&k!=='reserve'&&!q.skills.includes(k)};
+  const skBad=Object.keys(pp).filter(id=>[pp[id].p1,pp[id].p2].some(k=>noSk(id,k)));
+  const bad=(id,k)=>(same.includes(id)&&k===pp[id].p1)||(!!last[id]&&last[id].posts.includes(k))||noSk(id,k);
   const tag=m=>m.chef?'<small class="ct">chef</small>':'';
   const chips=(list,pid,half)=>list&&list.length?list.map(m=>{const cf=bad(m.id,pid);return`<button class="chip${cf?' conf':''}" style="--i:${i++}" data-act="move" data-h="${half}" data-id="${esc(m.id)}">${esc(m.name)}${tag(m)}</button>`}).join(''):'<span class="none">—</span>';
   let rows=`<div class="tr th${one}"><span>Poste</span><span>${two?'Avant la pause':'Affectés'}</span>${two?'<span>Après la pause</span>':''}</div>`;
@@ -496,7 +515,7 @@ function renderResult(d){
   if(e.reserve.length||(two&&am.reserve.length))rows+=`<div class="tr res${one}"><div class="pc"><b>Réserve</b></div><div class="cell">${chips(e.reserve,'reserve',1)}</div>${two?`<div class="cell">${chips(am.reserve,'reserve',2)}</div>`:''}</div>`;
   const n=e.groups.reduce((a,g)=>a+g.people.length,0)+e.reserve.length;
   const info=[e.hours?'Horaires '+e.hours:'',e.pause?'pause '+e.pause:''].filter(Boolean).join(' · ');
-  const confTxt=(same.length?`<p class="warn">${esc(same.map(nameOf).join(', '))} ${same.length>1?'gardent':'garde'} le même poste après la pause (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'')+(prevBad.length?`<p class="warn">${esc(prevBad.map(nameOf).join(', '))} ${prevBad.length>1?'reprennent':'reprend'} un poste tenu lors de son dernier jour de travail (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'');
+  const confTxt=(same.length?`<p class="warn">${esc(same.map(nameOf).join(', '))} ${same.length>1?'gardent':'garde'} le même poste après la pause (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'')+(prevBad.length?`<p class="warn">${esc(prevBad.map(nameOf).join(', '))} ${prevBad.length>1?'reprennent':'reprend'} un poste tenu lors de son dernier jour de travail (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'')+(skBad.length?`<p class="warn">${esc(skBad.map(nameOf).join(', '))} ${skBad.length>1?'sont':'est'} sur un poste non maîtrisé (contour rouge). Pas assez de personnes formées pour respecter toutes les règles : touche le nom pour le changer.</p>`:'');
   $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}${confTxt}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${two?' Après la pause, chacun change de poste au hasard.':''}${S.rotation?' Personne ne reprend un poste tenu lors de son dernier jour de travail.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button>${two?'<button class="btn full" data-act="again2">Nouveau tirage après la pause</button>':''}</div>`;
   animate=false;refreshActs();
 }
@@ -515,25 +534,49 @@ function renderPlanning(){
   if(!S.people.length){$('#pg').innerHTML='<div class="empty" style="grid-column:1/-1">Ajoute ton équipe dans l’onglet Équipe pour voir le planning.</div>';return}
   let h='<div></div>'+days.map(d=>`<div class="dh${d===td?' td':''}">${WD[dow(d)]}<b>${dt(d).getDate()}</b></div>`).join('');
   for(const sid of SIDS){
-    const grp=S.people.filter(p=>p.shift===sid).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!grp.length)continue;
+    const grp=S.people.filter(p=>p.shift===sid&&overlaps(p,ws,days[6])).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!grp.length)continue;
     h+=`<div class="gh">${esc(shiftOf(sid).name)} <small>${esc(hoursTxt(shiftOf(sid)))}</small></div>`;
-    h+=grp.map(p=>`<div class="pn" title="${esc(p.name)}"><span>${esc(p.name)}</span>${p.role==='chef'?'<small class="ct">chef</small>':''}</div>`+days.map(d=>{const c=planOf(p,d),ov=S.over[d]&&S.over[d][p.id];return`<button class="c c${c}${ov?' ov':''}" data-act="cell" data-id="${esc(p.id)}" data-d="${d}" aria-label="${esc(p.name)}, ${esc(fmtDate(d))} : ${esc(codeName(c))}">${c.toUpperCase()}</button>`}).join('')).join('');
+    h+=grp.map(p=>`<div class="pn" title="${esc(p.name)}"><span>${esc(p.name)}</span>${p.role==='chef'?'<small class="ct">chef</small>':''}</div>`+days.map(d=>{const c=planOf(p,d),ov=S.over[d]&&S.over[d][p.id];if(c==='x')return`<div class="c cx" aria-label="${esc(p.name)}, ${esc(fmtDate(d))} : hors contrat">–</div>`;return`<button class="c c${c}${ov?' ov':''}" data-act="cell" data-id="${esc(p.id)}" data-d="${d}" aria-label="${esc(p.name)}, ${esc(fmtDate(d))} : ${esc(codeName(c))}">${c.toUpperCase()}</button>`}).join('')).join('');
   }
   h+=`<div class="gh">Opérateurs prévus${need?` <small>(${need} places à tenir)</small>`:''}</div>`;
   for(const sid of SIDS)h+=`<div class="pn">${esc(shiftOf(sid).name)}</div>`+days.map(d=>{const n=S.people.filter(p=>p.role!=='chef'&&planOf(p,d)===sid).length;return`<div class="cnt${need&&n&&n<need?' low':''}${n?'':' zero'}">${n}</div>`}).join('');
   $('#pg').innerHTML=h;
 }
 function renderEquipe(){
-  const q=$('#q').value.trim().toLowerCase(),chefs=S.people.filter(p=>p.role==='chef').length;
-  $('#esum').textContent=S.people.length?plural(S.people.length,'personne')+' · '+SIDS.map(s=>shiftOf(s).name+' '+S.people.filter(p=>p.shift===s).length).join(' · ')+(chefs?' · dont '+plural(chefs,'chef')+' d’équipe':''):'Ta base est vide. Ajoute chaque personne une seule fois, avec son shift habituel. Touche ensuite un nom pour régler son rôle et ses jours de repos.';
+  const q=$('#q').value.trim().toLowerCase(),td=today(),act=S.people.filter(p=>!p.archived),arch=S.people.filter(p=>p.archived).sort(byName);
+  const chefs=act.filter(p=>p.role==='chef').length,tmp=act.filter(p=>p.ctype==='interim').length;
+  $('#esum').textContent=act.length?plural(act.length,'personne')+' active'+(act.length>1?'s':'')+' · '+SIDS.map(s=>shiftOf(s).name+' '+act.filter(p=>p.shift===s).length).join(' · ')+(chefs?' · '+plural(chefs,'chef')+' d’équipe':'')+(tmp?' · '+tmp+' en intérim':''):'Ta base est vide. Ajoute chaque personne une seule fois avec son shift, puis touche son nom pour compléter sa fiche.';
   $('#qwrap').hidden=S.people.length<10;
+  // alertes
+  const in30=addDays(td,30),ending=act.filter(p=>p.end&&p.end>=td&&p.end<=in30).sort((a,b)=>a.end.localeCompare(b.end)),ended=act.filter(p=>p.end&&p.end<td),arriving=act.filter(p=>p.start&&p.start>td&&p.start<=in30).sort((a,b)=>a.start.localeCompare(b.start));
+  const ar=(p,txt)=>`<button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${esc(txt)}</small></span><span class="chev">›</span></button>`;
+  const ct=p=>p.ctype?' · '+ctName(p.ctype)+(p.ctype==='interim'&&p.agency?' '+p.agency:''):'';
+  let al='';
+  if(ended.length)al+='<b>Contrat terminé, à archiver</b>'+ended.map(p=>ar(p,'Fin le '+fmtDate(p.end)+ct(p))).join('');
+  if(ending.length)al+='<b>Fins de contrat dans les 30 jours</b>'+ending.map(p=>{const n=daysBetween(td,p.end);return ar(p,'Fin le '+fmtDate(p.end)+(n===0?' (aujourd’hui)':' (dans '+plural(n,'jour')+')')+ct(p))}).join('');
+  if(arriving.length)al+='<b>Arrivées à venir</b>'+arriving.map(p=>ar(p,'Arrive le '+fmtDate(p.start)+ct(p))).join('');
+  $('#ealert').innerHTML=al?`<div class="alert">${al}</div>`:'';
+  $('#ebadge').hidden=!(ended.length||ending.some(p=>daysBetween(td,p.end)<=7));
+  const line=p=>[p.ctype?ctName(p.ctype)+(p.ctype==='interim'&&p.agency?' '+p.agency:''):'',p.start&&p.start>td?'arrive le '+fmtShort(p.start):'',p.end?'fin '+fmtShort(p.end):'',restOf(p,td).length?'repos '+restOf(p,td).slice().sort().map(i=>WD[i]).join(', '):'',(p.plans||[]).some(x=>x.from>td)?'période programmée':''].filter(Boolean).join(' · ')||'Fiche à compléter';
+  const rowE=p=>`<li><button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}${p.role==='chef'?'<small class="ct" style="display:inline-block">chef</small>':''}</b><small>${esc(line(p))}</small></span><span class="chev">›</span></button></li>`;
+  const match=p=>!q||p.name.toLowerCase().includes(q)||(p.badge||'').toLowerCase().includes(q);
   let h='';
   for(const sid of SIDS){
-    const g=S.people.filter(p=>p.shift===sid&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!g.length)continue;
-    h+=`<h3 class="gh2">${esc(shiftOf(sid).name)} <small>${g.length}</small></h3><ul class="list">${g.map(p=>`<li><button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}${p.role==='chef'?'<small class="ct" style="display:inline-block">chef</small>':''}</b><small>${restOf(p,today()).length?'Repos : '+restOf(p,today()).slice().sort().map(i=>WD[i]).join(', '):'Aucun jour de repos fixe'}${(p.plans||[]).some(x=>x.from>today())?' · période programmée':''}</small></span><span class="chev">›</span></button></li>`).join('')}</ul>`;
+    const g=act.filter(p=>p.shift===sid&&match(p)).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));if(!g.length)continue;
+    h+=`<h3 class="gh2">${esc(shiftOf(sid).name)} <small>${g.length}</small></h3><ul class="list">${g.map(rowE).join('')}</ul>`;
   }
+  const ga=arch.filter(match);
+  if(ga.length)h+=`<details class="oth arch"><summary>Anciens membres, archivés (${ga.length})</summary><ul class="list">${ga.map(p=>`<li><button class="pr" data-act="editp" data-id="${esc(p.id)}"><span><b>${esc(p.name)}</b><small>${esc([p.ctype?ctName(p.ctype):'',p.end?'parti le '+fmtShort(p.end)+'/'+p.end.slice(0,4):''].filter(Boolean).join(' · ')||'Archivé')}</small></span><span class="chev">›</span></button></li>`).join('')}</ul></details>`;
   $('#elist').innerHTML=h;
   const ns=$('#nshift'),v=ns.value||'m';ns.innerHTML=SIDS.map(s=>`<option value="${s}">${esc(shiftOf(s).name)}</option>`).join('');ns.value=v;
+  const nc=$('#nctype'),vc=nc.value;nc.innerHTML='<option value="">Contrat…</option>'+CTYPES.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');nc.value=vc;
+}
+function exportTeam(){
+  const c=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},line=a=>a.map(c).join(';'),fd=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+  const L=[line(['Équipe','exportée le '+fd(today())]),'',line(['Nom','Matricule','Téléphone','Rôle','Shift habituel','Type de contrat','Agence','Date d’entrée','Date de fin','Ancienneté','Repos habituels','Postes maîtrisés','Statut','Note'])];
+  const ord=[...S.people].sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||SIDS.indexOf(a.shift)-SIDS.indexOf(b.shift)||(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b));
+  for(const p of ord)L.push(line([p.name,p.badge,p.phone,p.role==='chef'?'Chef d’équipe':'Opérateur',shiftOf(p.shift).name,ctName(p.ctype),p.agency,fd(p.start),fd(p.end),seniority(p),p.rest.slice().sort().map(i=>WD[i]).join(', '),p.skills.length?S.posts.filter(x=>p.skills.includes(x.id)).map(x=>x.name).join(', '):'Tous',p.archived?'Archivé':p.start>today()?'À venir':p.end&&p.end<today()?'Contrat terminé':'Actif',p.note]));
+  shareFile('equipe-'+today()+'.csv','﻿'+L.join('\r\n'),'text/csv','Tableau de l’équipe téléchargé');
 }
 function renderReglages(){
   const SL=$('#slist'),a=document.activeElement;
@@ -585,14 +628,29 @@ function moveSheet(pid,half){
 }
 function personSheet(){
   const p=person(editId);if(!p){closeSheet();return}
-  const seg=(act,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${v===val?'on':''}" data-act="${act}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
-  sheet(p.name,`<label class="lab">Nom<input id="pname" value="${esc(p.name)}" maxlength="40" style="margin-top:4px"></label>
+  const td=today(),id=esc(p.id),seg=(act,opts,val)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${v===val?'on':''}" data-act="${act}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+  const status=p.archived?'Archivé (ancien membre)':p.start&&p.start>td?'Arrive le '+fmtDate(p.start):p.end&&p.end<td?'Contrat terminé le '+fmtDate(p.end):p.end?'En poste · fin le '+fmtDate(p.end)+' (dans '+plural(daysBetween(td,p.end),'jour')+')':'En poste';
+  const sen=seniority(p),all=S.posts.map(x=>x.id),sk=p.skills.length?p.skills:all,tel=(p.phone||'').replace(/[^+\d]/g,'');
+  sheet(p.name,`<p class="sub" style="margin:-6px 0 0">${esc(status)}${sen?' · ancienneté '+esc(sen):''}</p>
+  <h5 class="sh5">Identité</h5>
+  <label class="lab">Nom et prénom<input data-pf="name" value="${esc(p.name)}" maxlength="40"></label>
+  <div class="g2"><label class="lab">Matricule / badge<input data-pf="badge" value="${esc(p.badge)}" maxlength="30"></label><label class="lab">Téléphone<input type="tel" data-pf="phone" value="${esc(p.phone)}" maxlength="20"></label></div>
+  ${tel?`<a class="btn wide" href="tel:${esc(tel)}" style="margin-top:8px">Appeler ${esc(p.phone)}</a>`:''}
+  <h5 class="sh5">Contrat</h5>
+  <div class="g2"><label class="lab">Type de contrat<select class="sel" data-pf="ctype"><option value="">Non précisé</option>${CTYPES.map(([k,l])=>`<option value="${k}"${p.ctype===k?' selected':''}>${l}</option>`).join('')}</select></label>${p.ctype==='interim'?`<label class="lab">Agence d’intérim<input data-pf="agency" value="${esc(p.agency)}" maxlength="60"></label>`:'<span></span>'}</div>
+  <div class="g2"><label class="lab">Date d’entrée<input type="date" data-pf="start" value="${esc(p.start)}"></label><label class="lab">Date de fin<input type="date" data-pf="end" value="${esc(p.end)}"></label></div>
+  <p class="sub" style="margin-top:6px">Date de fin vide pour un CDI. Avant l’entrée et après la fin, la personne n’apparaît ni dans le planning, ni dans le dispatch, ni dans les présences.</p>
+  <h5 class="sh5">Organisation</h5>
   <span class="lab">Rôle</span>${seg('prole',[['op','Opérateur'],['chef','Chef d’équipe']],p.role)}
   <span class="lab">Shift habituel</span>${seg('pshift',SIDS.map(s=>[s,shiftOf(s).name]),p.shift)}
   <span class="lab">Jours de repos habituels</span><div class="days">${WDL.map((l,i)=>`<button class="${p.rest.includes(i)?'on':''}" data-act="prest" data-v="${i}" aria-label="${WD[i]}" aria-pressed="${p.rest.includes(i)}">${l}</button>`).join('')}</div>
   ${(p.plans||[]).length?`<span class="lab">Repos fixés par période (prioritaires)</span><ul class="list cp">${p.plans.map((x,i)=>`<li><span>Du ${esc(fmtShort(x.from))} au ${x.to?esc(fmtShort(x.to)):'…'}<small style="display:block;text-align:left">Repos : ${x.rest.length?x.rest.slice().sort().map(j=>WD[j]).join(', '):'aucun'}</small></span><button class="x" data-act="delplan" data-i="${i}" aria-label="Supprimer cette période">×</button></li>`).join('')}</ul>`:''}
-  <p class="sub" style="margin-top:10px">Pour un changement ponctuel (un jour sur un autre shift, un repos décalé, un congé), touche la case du jour dans Planning.</p>
-  <button class="btn wide" data-act="delp" data-id="${esc(p.id)}">Retirer de l’équipe</button>`);
+  <span class="lab">Postes maîtrisés</span><div class="days sk">${S.posts.map(x=>`<button class="${sk.includes(x.id)?'on':''}" data-act="pskill" data-v="${esc(x.id)}" aria-pressed="${sk.includes(x.id)}">${esc(x.name)}</button>`).join('')}</div>
+  <p class="sub" style="margin-top:6px">Le tirage n’envoie la personne que sur les postes cochés. Pour un changement ponctuel de shift ou de repos, touche la case du jour dans Planning.</p>
+  <h5 class="sh5">Note</h5>
+  <textarea data-pf="note" rows="2" maxlength="300" placeholder="Habilitations, restrictions médicales, remarques…" style="margin-top:8px">${esc(p.note)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="parch" data-id="${id}">${p.archived?'Réactiver':'Archiver (départ)'}</button><button class="btn" data-act="delp" data-id="${id}">Supprimer définitivement</button></div>
+  <p class="sub" style="margin-top:6px">Archiver garde son historique et ses présences. Supprimer efface la fiche.</p>`);
 }
 let balYm='',balN=2;
 function nextMonthDefault(){const t=today(),d=dt(t);if(d.getDate()<15)return t.slice(0,7);const x=new Date(d.getFullYear(),d.getMonth()+1,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')}
@@ -609,9 +667,10 @@ function balance(group,n){
 }
 function balPlan(){
   const out=[],need=S.posts.reduce((a,p)=>a+(p.places>0?p.places:0),0);
+  const mr=monthRange(balYm),pool=S.people.filter(p=>!p.archived&&overlaps(p,mr.from,mr.to));
   for(const sid of SIDS){
     const ord=byName;
-    const ops=S.people.filter(p=>p.shift===sid&&p.role!=='chef').sort(ord),chefs=S.people.filter(p=>p.shift===sid&&p.role==='chef').sort(ord);
+    const ops=pool.filter(p=>p.shift===sid&&p.role!=='chef').sort(ord),chefs=pool.filter(p=>p.shift===sid&&p.role==='chef').sort(ord);
     if(!ops.length&&!chefs.length)continue;
     const a=balance(ops,balN),c=balance(chefs,balN);
     const work=[0,1,2,3,4,5,6].map(d=>ops.filter(p=>!a[p.id].includes(d)).length),cw=[0,1,2,3,4,5,6].map(d=>chefs.filter(p=>!c[p.id].includes(d)).length);
@@ -670,7 +729,7 @@ function statSheet(pid){
 function monthStats(ym,flt){
   const[y,m]=ym.split('-').map(Number),nd=new Date(y,m,0).getDate(),td=today(),hk=new Set(S.history.map(x=>x.date+'|'+x.shift)),np=new Set();
   const ptd=(d,s)=>{const o=S.att[K(d,s)];return hk.has(K(d,s))||!!(o&&(o._ok||Object.keys(o).some(k=>k!=='_ok')))};
-  const rows=S.people.filter(p=>flt==='all'||p.shift===flt).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b)).map(p=>({p,prev:0,pres:0,abs:0,mot:{},late:0,min:0,ext:0,det:[]}));
+  const mr0=monthRange(ym),rows=S.people.filter(p=>(flt==='all'||p.shift===flt)&&overlaps(p,mr0.from,mr0.to)).sort((a,b)=>(a.role==='chef'?0:1)-(b.role==='chef'?0:1)||byName(a,b)).map(p=>({p,prev:0,pres:0,abs:0,mot:{},late:0,min:0,ext:0,det:[]}));
   let upto='';
   for(let i=1;i<=nd;i++){
     const d=ym+'-'+String(i).padStart(2,'0');if(d>td)break;upto=d;
@@ -786,9 +845,12 @@ document.addEventListener('click',e=>{
     case'cell':cellSheet(id,b.dataset.d);break;
     case'setcell':{const p=person(id),date=b.dataset.d,c=b.dataset.c;if(!p)break;const m=S.over[date]||(S.over[date]={});if(c===baseOf(p,date))delete m[id];else m[id]=c;if(!Object.keys(m).length)delete S.over[date];closeSheet();touch();render();toast(p.name+' : '+codeName(c)+' le '+fmtDate(date));break}
     case'editp':editId=id;personSheet();break;
+    case'pskill':{const p=person(editId);if(!p)break;const all=S.posts.map(x=>x.id),v=b.dataset.v;let s=p.skills.length?p.skills.filter(x=>all.includes(x)):all.slice();s=s.includes(v)?s.filter(x=>x!==v):s.concat(v);if(!s.length){toast('Garde au moins un poste maîtrisé');break}p.skills=s.length===all.length?[]:s;touch();personSheet();render();break}
+    case'parch':{const p=person(id);if(!p)break;const was={a:p.archived,e:p.end};if(p.archived){p.archived=false;if(p.end&&p.end<today())p.end=''}else{p.archived=true;if(!p.end||p.end>today())p.end=today()}closeSheet();touch();render();toast(p.archived?p.name+' archivé (départ le '+fmtShort(p.end)+')':p.name+' réactivé : pense à mettre sa date de fin',()=>{p.archived=was.a;p.end=was.e;touch();render()});break}
+    case'ecsv':exportTeam();break;
     case'prole':case'pshift':{const p=person(editId);if(!p)break;if(a==='prole')p.role=b.dataset.v;else p.shift=b.dataset.v;touch();personSheet();render();break}
     case'prest':{const p=person(editId);if(!p)break;const v=+b.dataset.v;p.rest=p.rest.includes(v)?p.rest.filter(x=>x!==v):p.rest.concat(v);touch();personSheet();render();break}
-    case'delp':{const i=S.people.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.people.splice(i,1);closeSheet();touch();render();toast(p.name+' retiré de l’équipe',()=>{S.people.splice(i,0,p);touch();render()});break}
+    case'delp':{const i=S.people.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.people.splice(i,1);closeSheet();touch();render();toast(p.name+' supprimé',()=>{S.people.splice(i,0,p);touch();render()});break}
     case'minus':case'plus':{const p=S.posts.find(x=>x.id===id);if(p){p.places=Math.max(0,Math.min(99,(p.places||0)+(a==='plus'?1:-1)));touch();renderPostes();renderPlanning()}break}
     case'up':{const i=S.posts.findIndex(p=>p.id===id);if(i>0){[S.posts[i-1],S.posts[i]]=[S.posts[i],S.posts[i-1]];touch();render()}break}
     case'delt':{const i=S.posts.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.posts.splice(i,1),mate=S.posts.find(x=>x.swap===p.id);if(mate)mate.swap=null;touch();render();toast(p.name+' supprimé',()=>{S.posts.splice(i,0,p);if(mate&&!mate.swap&&p.swap===mate.id)mate.swap=p.id;touch();render()});break}
@@ -810,7 +872,7 @@ document.addEventListener('click',e=>{
 });
 $('#tUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('on');if(f)f()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back').classList.contains('on')){closeSheet();render()}});
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('oth'))othOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('oth')&&!e.target.classList.contains('arch'))othOpen=e.target.open},true);
 document.addEventListener('change',e=>{
   const t=e.target,act=t.dataset.act;
   if(act==='pres'){const p=person(t.dataset.id);if(p){const sched=planOf(p,S.sel.date)===S.sel.shift,r=recOf(p.id);
@@ -819,7 +881,12 @@ document.addEventListener('change',e=>{
   else if(act==='chefpost'){const k=attKey(),o=S.cpost[k]||(S.cpost[k]={});if(t.checked)o[t.dataset.id]=true;else delete o[t.dataset.id];touch();renderDispatch()}
   else if(t.id==='sdate'){S.sel.date=t.value||today();S.dv=cur()?'result':'prep';t.blur();saveLocal();render()}
   else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Règle activée : jamais le même poste 2 jours de suite':'Tirage au sort sans la règle des 2 jours')}
-  else if(t.id==='pname'){const p=person(editId),v=t.value.trim().replace(/\s+/g,' ').slice(0,40);if(p&&v){p.name=v;$('#shT').textContent=v;touch();render()}}
+  else if(t.dataset.pf){const p=person(editId);if(!p)return;const f=t.dataset.pf;let v=t.value.trim();
+    if(f==='name'){v=v.replace(/\s+/g,' ').slice(0,40);if(!v){t.value=p.name;return}$('#shT').textContent=v}
+    if((f==='start'||f==='end')&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))v='';
+    p[f]=v.slice(0,f==='note'?300:60);
+    if(p.start&&p.end&&p.end<p.start)toast('Attention : la date de fin est avant la date d’entrée');
+    touch();render();if(f==='ctype'||f==='start'||f==='end')personSheet()}
   else if(act==='rename'){const p=S.posts.find(x=>x.id===t.dataset.id),v=t.value.trim().replace(/\s+/g,' ');if(p&&v)p.name=v.slice(0,30);t.blur();touch();render()}
   else if(t.id==='splitsw'){S.split=t.checked;touch();toast(t.checked?'Après la pause : nouveau tirage, chacun change de poste':'Un seul tirage pour tout le shift')}
   else if(act==='sname'){const s=shiftOf(t.dataset.s),v=t.value.trim().slice(0,20);if(v)s.name=v;t.blur();touch();render()}
@@ -828,10 +895,10 @@ document.addEventListener('change',e=>{
 $('#q').addEventListener('input',renderEquipe);
 document.addEventListener('input',e=>{if(e.target.id==='arr'){const el=$('#arrtxt');if(el)el.textContent=arrTxt(e.target.value)}});
 $('#addP').addEventListener('submit',e=>{
-  e.preventDefault();const ta=$('#names'),shift=$('#nshift').value||'m',role=$('#nrole').value==='chef'?'chef':'op';
+  e.preventDefault();const ta=$('#names'),shift=$('#nshift').value||'m',role=$('#nrole').value==='chef'?'chef':'op',ctype=$('#nctype').value||'';
   const list=ta.value.split(/[\n,;]+/).map(s=>s.trim().replace(/\s+/g,' ').slice(0,40)).filter(Boolean);if(!list.length)return;
   const have=new Set(S.people.map(p=>p.name.toLowerCase()));let added=0,dup=0;
-  for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,role,shift,rest:[],plans:[]});added++}
+  for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,role,shift,rest:[],plans:[],badge:'',phone:'',ctype,agency:'',start:'',end:'',skills:[],note:'',archived:false});added++}
   ta.value='';touch();render();toast(plural(added,'personne')+' ajoutée'+(added>1?'s':'')+' au shift '+shiftOf(shift).name+(dup?' · '+dup+' déjà dans l’équipe':''));
 });
 $('#addT').addEventListener('submit',e=>{e.preventDefault();if(addPost($('#tname').value))$('#tname').value=''});
