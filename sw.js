@@ -1,5 +1,5 @@
 /* Dispatch des postes — fonctionnement hors ligne */
-const V = 'dispatch-v10';
+const V = 'dispatch-v11';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
