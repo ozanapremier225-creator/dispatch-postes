@@ -100,7 +100,8 @@ input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--li
 .none{color:var(--mute);display:inline-flex;align-items:center;min-height:44px}
 .res .pc b{color:var(--mute)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.acts .btn{padding:0 6px;font-size:15px}.acts .wa{grid-column:1/-1;min-height:54px;font-size:17px}
+.acts .btn{padding:0 6px;font-size:15px}.acts .wa{grid-column:1/-1;min-height:54px;font-size:17px}.acts .full{grid-column:1/-1}
+.chip.conf{border:2px dashed #c44536}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.94)}}
 .anim .chip{animation:pop .32s both;animation-delay:calc(var(--i)*30ms)}
 .wnav{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.wnav b{flex:1;text-align:center;font-size:15px}
@@ -184,7 +185,8 @@ nav.tabs button.on{color:var(--acc)}
   <p class="sub">Horaires et pause de chaque shift. Ils s’affichent dans le dispatch et dans le message WhatsApp.</p>
   <ul class="list" id="slist"></ul>
   <h3 class="h3">Postes</h3>
-  <p class="sub">Places&nbsp;: nombre de personnes par poste («&nbsp;Auto&nbsp;» = parts égales). S’il manque du monde, les postes du haut sont remplis en premier. «&nbsp;Après la pause&nbsp;»&nbsp;: les deux postes s’échangent leurs équipiers.</p>
+  <p class="sub">Places&nbsp;: nombre de personnes par poste («&nbsp;Auto&nbsp;» = parts égales). S’il manque du monde, les postes du haut sont remplis en premier.</p>
+  <ul class="list"><li><label class="pp"><span><b>Nouveau tirage après la pause</b><small>Chacun change de poste au hasard à la pause&nbsp;: personne ne garde le même poste dans la deuxième partie du shift.</small></span></label><label class="sw"><input type="checkbox" id="splitsw" aria-label="Nouveau tirage après la pause"></label></li></ul>
   <div class="empty" id="tempty">Aucun poste.<br><button class="btn" data-act="defaults" style="margin-top:12px">Remettre Scanner / Trieur / Bipeur</button></div>
   <ul class="list" id="tlist"></ul>
   <p class="sub" id="tsum"></p>
@@ -225,7 +227,7 @@ const SIDS=['m','a','n'];
 const WD=['lun','mar','mer','jeu','ven','sam','dim'];
 const WDL=['L','M','M','J','V','S','D'];
 const SHARE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
-const S={v:2,people:[],posts:[],shifts:[],over:{},pres:{},drafts:{},rotation:true,history:[],sel:{},dv:'prep',tab:'dispatch',week:'',seeded:false,updated:0};
+const S={v:3,people:[],posts:[],shifts:[],over:{},pres:{},drafts:{},rotation:true,split:true,history:[],sel:{},dv:'prep',tab:'dispatch',week:'',seeded:false,updated:0};
 let animate=false,toastTimer=null,undoFn=null,deferredPrompt=null,pendingImport=null,editId=null,othOpen=false;
 
 /* ---- dates et shifts ---- */
@@ -252,14 +254,15 @@ const planOf=(p,date)=>(S.over[date]&&S.over[date][p.id])||baseOf(p,date);
 const cur=()=>S.drafts[K(S.sel.date,S.sel.shift)]||null;
 
 function defaults(){
-  const mk=(name,color)=>({id:uid(),name,places:1,color,swap:null});
-  const s1=mk('Scanner 1',COLORS[0]),s2=mk('Scanner 2',COLORS[0]),t1=mk('Trieur 1',COLORS[1]),t2=mk('Trieur 2',COLORS[2]),b1=mk('Bipeur 1',COLORS[1]),b2=mk('Bipeur 2',COLORS[2]);
-  s1.swap=s2.id;s2.swap=s1.id;t1.swap=b1.id;b1.swap=t1.id;t2.swap=b2.id;b2.swap=t2.id;
-  return[s1,s2,t1,t2,b1,b2];
+  return['Scanner 1','Scanner 2','Trieur 1','Trieur 2','Bipeur 1','Bipeur 2'].map((name,i)=>({id:uid(),name,places:1,color:COLORS[i],swap:null}));
 }
 function norm(){
   const arr=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  if(S.v!==2){S.drafts={};S.v=2;delete S.draft;delete S.lastLabel}
+  if(S.v!==3){
+    S.drafts={};delete S.draft;delete S.lastLabel;S.v=3;S.split=true;
+    const used=new Set();arr(S.posts).forEach(p=>{if(!p)return;p.swap=null;if(!p.color||used.has(p.color))p.color=COLORS.find(c=>!used.has(c))||p.color;used.add(p.color)});
+  }
+  if(typeof S.split!=='boolean')S.split=true;
   S.people=arr(S.people).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),role:p.role==='chef'?'chef':'op',shift:SIDS.includes(p.shift)?p.shift:'m',rest:[...new Set(arr(p.rest).map(Number).filter(n=>n>=0&&n<7))]}));
   S.posts=arr(S.posts).filter(p=>p&&p.id&&p.name);
   const sh=arr(S.shifts);S.shifts=defShifts().map(d=>{const f=sh.find(x=>x&&x.id===d.id)||{};const r=Object.assign({},d,f,{id:d.id});if(!r.name)r.name=d.name;return r});
@@ -296,8 +299,8 @@ function penalties(people){
   const pen={},k={};people.forEach(p=>{pen[p.id]={};k[p.id]=0});
   const add=(id,post,w)=>{pen[id][post]=(pen[id][post]||0)+w};
   for(const h of pastEntries()){
-    for(const g of h.groups)for(const m of g.people){if(!pen[m.id]||k[m.id]>=W.length)continue;const w=W[k[m.id]++];add(m.id,g.postId,w);if(g.swapId&&g.swapId!==g.postId)add(m.id,g.swapId,w*.6)}
-    for(const m of h.reserve||[]){if(!pen[m.id]||k[m.id]>=W.length)continue;add(m.id,'reserve',W[k[m.id]++])}
+    const pp=perPerson(h);
+    for(const id in pp){if(!pen[id]||k[id]>=W.length)continue;const w=W[k[id]++],x=pp[id];if(x.p1)add(id,x.p1,w);if(x.p2&&x.p2!==x.p1)add(id,x.p2,w*.6)}
   }
   return pen;
 }
@@ -336,6 +339,29 @@ function assign(people,cap,rotation){
   }
   return best;
 }
+function assign2(people,cap,first,rotation){
+  const firstOf={};for(const k in first)for(const id of first[k]||[])firstOf[id]=k;
+  const ids=Object.keys(cap).filter(k=>cap[k]>0),pen=rotation?penalties(people):{};
+  const blank=()=>{const g={};Object.keys(cap).forEach(k=>g[k]=[]);return g};
+  let best=null,bs=Infinity;
+  for(let t=0;t<800&&bs>0;t++){
+    const left={...cap},g=blank();let sc=0;
+    for(const p of shuffle(people.slice())){
+      let pick=null,min=Infinity;
+      for(const k of shuffle(ids.slice()))if(left[k]>0){const v=(k===firstOf[p.id]?1000:0)+((pen[p.id]||{})[k]||0);if(v<min){min=v;pick=k}}
+      if(pick===null){(g.reserve=g.reserve||[]).push(p.id);continue}
+      left[pick]--;g[pick].push(p.id);sc+=min;
+    }
+    if(sc<bs){bs=sc;best=g}
+  }
+  return best;
+}
+function capOf(groups){const c={};for(const k in groups)c[k]=(groups[k]||[]).length;S.posts.forEach(p=>{if(!(p.id in c))c[p.id]=0});return c}
+function redraw2(){
+  const d=cur();if(!d)return;const al=new Set(S.people.map(p=>p.id));
+  const people=[].concat(...Object.values(d.groups)).filter(id=>al.has(id)).map(id=>person(id));
+  d.groups2=assign2(people,capOf(d.groups),d.groups,S.rotation);d.saved=false;animate=true;touch();render();toast('Nouveau tirage après la pause');
+}
 function runDispatch(again){
   const{date,shift}=S.sel,R=roster(date,shift),people=R.onPost;
   if(!S.posts.length){toast('Crée d’abord tes postes dans Réglages');go('reglages');return}
@@ -344,28 +370,41 @@ function runDispatch(again){
   S.drafts[K(date,shift)]=d;
   const{cap,warn}=capacities(people.length);
   d.groups=assign(people,cap,S.rotation);d.warn=warn;
+  if(S.split)d.groups2=assign2(people,cap,d.groups,S.rotation);
   S.dv='result';animate=true;touch();render();window.scrollTo(0,0);
   if(again)toast('Nouveau tirage');
 }
 
 /* ---- modèle d'une répartition ---- */
-function groupOf(pid){const d=cur();return Object.keys(d.groups).find(k=>(d.groups[k]||[]).includes(pid))}
+function groupOf(pid,G){G=G||cur().groups;return Object.keys(G).find(k=>(G[k]||[]).includes(pid))}
 function snapshot(d){
   const al=new Set(S.people.map(p=>p.id)),ok=id=>al.has(id),sh=shiftOf(d.shift),R=roster(d.date,d.shift);
   const toM=id=>{const p=person(id);return{id,name:p?p.name:'?',chef:!!p&&p.role==='chef'}};
   return{id:d.id,ts:d.ts||Date.now(),date:d.date,shift:d.shift,shiftName:sh.name,hours:hoursTxt(sh),pause:pauseTxt(sh),
     chefs:R.chefs.map(p=>({id:p.id,name:p.name})),
-    groups:S.posts.map(p=>{const sw=p.swap&&S.posts.find(x=>x.id===p.swap);return{postId:p.id,post:p.name,color:p.color,swapId:sw?sw.id:null,swapPost:sw?sw.name:null,people:(d.groups[p.id]||[]).filter(ok).map(toM).sort(byName)}}),
-    reserve:(d.groups.reserve||[]).filter(ok).map(toM).sort(byName)};
+    split:!!d.groups2,
+    groups:S.posts.map(p=>{const g={postId:p.id,post:p.name,color:p.color,people:(d.groups[p.id]||[]).filter(ok).map(toM).sort(byName)};if(d.groups2)g.people2=(d.groups2[p.id]||[]).filter(ok).map(toM).sort(byName);return g}),
+    reserve:(d.groups.reserve||[]).filter(ok).map(toM).sort(byName),
+    reserve2:d.groups2?(d.groups2.reserve||[]).filter(ok).map(toM).sort(byName):[]};
 }
-const hasSwap=e=>e.groups.some(g=>g.swapId&&g.swapId!==g.postId&&e.groups.some(x=>x.postId===g.swapId));
-function afterMap(e){const m={};e.groups.forEach(g=>m[g.postId]=[]);e.groups.forEach(g=>{const t=g.swapId&&m[g.swapId]?g.swapId:g.postId;m[t]=m[t].concat(g.people)});for(const k in m)m[k].sort(byName);return m}
+const hasSwap=e=>!e.split&&e.groups.some(g=>g.swapId&&g.swapId!==g.postId&&e.groups.some(x=>x.postId===g.swapId));
+const hasAfter=e=>!!e.split||hasSwap(e);
+function afterMap(e){
+  const m={};
+  if(e.split){e.groups.forEach(g=>m[g.postId]=g.people2||[]);m.reserve=e.reserve2||[];return m}
+  e.groups.forEach(g=>m[g.postId]=[]);e.groups.forEach(g=>{const t=g.swapId&&m[g.swapId]?g.swapId:g.postId;m[t]=m[t].concat(g.people)});for(const k in m)m[k].sort(byName);
+  m.reserve=e.reserve||[];return m;
+}
+function perPerson(e){
+  const m={},postName=k=>k==='reserve'?'réserve':((e.groups.find(g=>g.postId===k)||{}).post||'?');
+  e.groups.forEach(g=>g.people.forEach(p=>{m[p.id]={p1:g.postId,n1:g.post}}));
+  (e.reserve||[]).forEach(p=>{m[p.id]={p1:'reserve',n1:'réserve'}});
+  if(hasAfter(e)){const am=afterMap(e);for(const k in am)for(const p of am[k]){const x=m[p.id]=m[p.id]||{};x.p2=k;x.n2=postName(k)}}
+  return m;
+}
 function lastMap(){
   const m={};
-  for(const h of pastEntries()){
-    for(const g of h.groups)for(const p of g.people)if(!m[p.id])m[p.id]={postId:g.postId,txt:g.post+(g.swapPost&&g.swapPost!==g.post?' → '+g.swapPost:'')};
-    for(const p of h.reserve||[])if(!m[p.id])m[p.id]={postId:'reserve',txt:'réserve'};
-  }
+  for(const h of pastEntries()){const pp=perPerson(h);for(const id in pp)if(!m[id]){const x=pp[id];m[id]={postId:x.p1,txt:(x.n1||'?')+(x.n2&&x.p2!==x.p1?' → '+x.n2:'')}}}
   return m;
 }
 function message(e){
@@ -373,10 +412,9 @@ function message(e){
   const info=[e.hours?'Horaires : '+e.hours:'',e.pause?'Pause : '+e.pause:''].filter(Boolean).join(' · ');
   if(info)s+=info+'\n';
   if(e.chefs&&e.chefs.length)s+='Chef d’équipe : '+e.chefs.map(c=>c.name).join(', ')+'\n';
-  const sw=hasSwap(e);
-  s+='\n'+(sw?'*Avant la pause*\n':'')+e.groups.map(g=>g.post+' : '+nm(g.people)).join('\n')+'\n';
-  if(sw){const am=afterMap(e);s+='\n*Après la pause*\n'+e.groups.map(g=>g.post+' : '+nm(am[g.postId])).join('\n')+'\n'}
-  if(e.reserve&&e.reserve.length)s+='\n*En réserve* : '+nm(e.reserve)+'\n';
+  const two=hasAfter(e),res=a=>a&&a.length?'\nRéserve : '+nm(a):'';
+  s+='\n'+(two?'*Avant la pause*\n':'')+e.groups.map(g=>g.post+' : '+nm(g.people)).join('\n')+res(e.reserve)+'\n';
+  if(two){const am=afterMap(e);s+='\n*Après la pause*\n'+e.groups.map(g=>g.post+' : '+nm(am[g.postId])).join('\n')+res(am.reserve)+'\n'}
   return s.trim();
 }
 const waLink=e=>'https://wa.me/?text='+encodeURIComponent(message(e));
@@ -423,16 +461,17 @@ function renderPrep(){
   $('#go').textContent='Dispatcher ('+R.onPost.length+')';$('#go').disabled=!R.onPost.length;$('#rot').checked=!!S.rotation;
 }
 function renderResult(d){
-  const e=snapshot(d),sw=hasSwap(e),am=afterMap(e),last=lastMap(),one=sw?'':' one';let i=0,reps=0;
+  const e=snapshot(d),two=hasAfter(e),am=two?afterMap(e):{},last=lastMap(),one=two?'':' one',pp=perPerson(e);let i=0,reps=0;
+  const conf=two?Object.keys(pp).filter(id=>pp[id].p1&&pp[id].p1===pp[id].p2):[];
   const tag=m=>m.chef?'<small class="ct">chef</small>':'';
-  const chips=(list,pid)=>list.length?list.map(m=>{const rep=last[m.id]&&last[m.id].postId===pid;if(rep)reps++;return`<button class="chip${rep?' rep':''}" style="--i:${i++}" data-act="move" data-id="${esc(m.id)}">${esc(m.name)}${tag(m)}</button>`}).join(''):'<span class="none">—</span>';
-  const plain=list=>list&&list.length?list.map(m=>`<span class="nm">${esc(m.name)}${tag(m)}</span>`).join(''):'<span class="none">—</span>';
-  let rows=`<div class="tr th${one}"><span>Poste</span><span>${sw?'Avant la pause':'Affectés'}</span>${sw?'<span>Après la pause</span>':''}</div>`;
-  rows+=e.groups.map(g=>`<div class="tr${one}" style="--c:${esc(g.color)}"><div class="pc"><b>${esc(g.post)}</b></div><div class="cell">${chips(g.people,g.postId)}</div>${sw?`<div class="cell aft">${plain(am[g.postId])}</div>`:''}</div>`).join('');
-  if(e.reserve.length)rows+=`<div class="tr res${one}"><div class="pc"><b>Réserve</b></div><div class="cell">${chips(e.reserve,'reserve')}</div>${sw?`<div class="cell aft">${plain(e.reserve)}</div>`:''}</div>`;
+  const chips=(list,pid,half)=>list&&list.length?list.map(m=>{const rep=half===1&&last[m.id]&&last[m.id].postId===pid,cf=conf.includes(m.id);if(rep)reps++;return`<button class="chip${rep?' rep':''}${cf?' conf':''}" style="--i:${i++}" data-act="move" data-h="${half}" data-id="${esc(m.id)}">${esc(m.name)}${tag(m)}</button>`}).join(''):'<span class="none">—</span>';
+  let rows=`<div class="tr th${one}"><span>Poste</span><span>${two?'Avant la pause':'Affectés'}</span>${two?'<span>Après la pause</span>':''}</div>`;
+  rows+=e.groups.map(g=>`<div class="tr${one}" style="--c:${esc(g.color)}"><div class="pc"><b>${esc(g.post)}</b></div><div class="cell">${chips(g.people,g.postId,1)}</div>${two?`<div class="cell">${chips(am[g.postId],g.postId,2)}</div>`:''}</div>`).join('');
+  if(e.reserve.length||(two&&am.reserve.length))rows+=`<div class="tr res${one}"><div class="pc"><b>Réserve</b></div><div class="cell">${chips(e.reserve,'reserve',1)}</div>${two?`<div class="cell">${chips(am.reserve,'reserve',2)}</div>`:''}</div>`;
   const n=e.groups.reduce((a,g)=>a+g.people.length,0)+e.reserve.length;
   const info=[e.hours?'Horaires '+e.hours:'',e.pause?'pause '+e.pause:''].filter(Boolean).join(' · ');
-  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}<p class="sub">${plural(n,'personne')} sur les postes · touche un nom pour l’échanger ou le déplacer.${reps?' Pointillés&nbsp;: même poste de départ que la dernière fois.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button></div>`;
+  const confTxt=conf.length?`<p class="warn">${esc(conf.map(nameOf).join(', '))} ${conf.length>1?'gardent':'garde'} le même poste après la pause (contour rouge). Touche le nom pour le changer, ou refais le tirage de l’après-pause.</p>`:'';
+  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}${confTxt}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${two?' Après la pause, chacun change de poste au hasard.':''}${reps?' Pointillés&nbsp;: même poste de départ que la dernière fois.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button><button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button>${two?'<button class="btn full" data-act="again2">Nouveau tirage après la pause</button>':''}</div>`;
   animate=false;refreshActs();
 }
 function refreshActs(){
@@ -478,19 +517,19 @@ function renderPostes(){
   const L=$('#tlist'),a=document.activeElement;
   if(!(L.contains(a)&&(a.tagName==='INPUT'||a.tagName==='SELECT')))
   L.innerHTML=S.posts.map((p,i)=>{
-    const opts='<option value="">Reste à ce poste</option>'+S.posts.filter(x=>x.id!==p.id).map(x=>`<option value="${esc(x.id)}"${p.swap===x.id?' selected':''}>${esc(x.name)}</option>`).join('');
     const id=esc(p.id);
-    return`<li style="--c:${esc(p.color)}"><div class="l1"><span class="dot"></span><input class="pname" value="${esc(p.name)}" maxlength="30" data-act="rename" data-id="${id}" aria-label="Nom du poste"><button class="x" data-act="up" data-id="${id}" aria-label="Monter ${esc(p.name)}"${i?'':' disabled'}>↑</button><button class="x" data-act="delt" data-id="${id}" aria-label="Supprimer ${esc(p.name)}">×</button></div><div class="l2"><span class="lab">Places</span><span class="step"><button data-act="minus" data-id="${id}" aria-label="Une place de moins">−</button><output>${p.places>0?p.places:'Auto'}</output><button data-act="plus" data-id="${id}" aria-label="Une place de plus">+</button></span><label class="lab swl">Après la pause<select data-act="swap" data-id="${id}">${opts}</select></label></div></li>`}).join('');
+    return`<li style="--c:${esc(p.color)}"><div class="l1"><span class="dot"></span><input class="pname" value="${esc(p.name)}" maxlength="30" data-act="rename" data-id="${id}" aria-label="Nom du poste"><button class="x" data-act="up" data-id="${id}" aria-label="Monter ${esc(p.name)}"${i?'':' disabled'}>↑</button><button class="x" data-act="delt" data-id="${id}" aria-label="Supprimer ${esc(p.name)}">×</button></div><div class="l2"><span class="lab">Places</span><span class="step"><button data-act="minus" data-id="${id}" aria-label="Une place de moins">−</button><output>${p.places>0?p.places:'Auto'}</output><button data-act="plus" data-id="${id}" aria-label="Une place de plus">+</button></span></div></li>`}).join('');
   L.hidden=!S.posts.length;$('#tempty').hidden=!!S.posts.length;
-  const fixed=S.posts.filter(p=>p.places>0),sum=fixed.reduce((a,p)=>a+p.places,0),auto=S.posts.length-fixed.length,pairs=Math.floor(S.posts.filter(p=>p.swap).length/2);
-  $('#tsum').textContent=[fixed.length?plural(sum,'place')+' fixe'+(sum>1?'s':''):'',auto?plural(auto,'poste')+' en Auto':'',pairs?plural(pairs,'binôme')+' qui s’inverse'+(pairs>1?'nt':'')+' à la pause':''].filter(Boolean).join(' · ');
+  const fixed=S.posts.filter(p=>p.places>0),sum=fixed.reduce((a,p)=>a+p.places,0),auto=S.posts.length-fixed.length;
+  $('#tsum').textContent=[fixed.length?plural(sum,'place')+' fixe'+(sum>1?'s':''):'',auto?plural(auto,'poste')+' en Auto':''].filter(Boolean).join(' · ');
+  $('#splitsw').checked=!!S.split;
 }
 function renderHist(){
   const H=$('#hlist'),open=new Set([...H.querySelectorAll('.hist[open]')].map(x=>x.dataset.id));
   if(!S.history.length){H.innerHTML='<div class="empty">Pas encore d’historique.</div>';return}
   H.innerHTML=S.history.map(h=>{
-    const n=h.groups.reduce((a,g)=>a+g.people.length,0)+(h.reserve||[]).length,sw=hasSwap(h),am=afterMap(h),id=esc(h.id);
-    return`<details class="hist" data-id="${id}"${open.has(h.id)?' open':''}><summary><span><b>${esc(fmtDate(h.date))}${h.shiftName?' · '+esc(h.shiftName):''}</b><small>${plural(n,'personne')}${h.chefs&&h.chefs.length?' · chef : '+esc(h.chefs.map(c=>c.name).join(', ')):''}</small></span></summary><div class="hb">${h.groups.map(g=>`<p style="--c:${esc(g.color||'#888')}"><span class="dot"></span><b>${esc(g.post)}</b> ${esc(nm(g.people))}${sw?` <span class="mute">· après la pause : ${esc(nm(am[g.postId]))}</span>`:''}</p>`).join('')}${h.reserve&&h.reserve.length?`<p><b>Réserve</b> ${esc(nm(h.reserve))}</p>`:''}<div class="row"><a class="btn wa" href="${esc(waLink(h))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn" data-act="hcopy" data-id="${id}">Copier</button><button class="btn" data-act="hdel" data-id="${id}">Supprimer</button></div></div></details>`}).join('');
+    const n=h.groups.reduce((a,g)=>a+g.people.length,0)+(h.reserve||[]).length,sw=hasAfter(h),am=afterMap(h),id=esc(h.id);
+    return`<details class="hist" data-id="${id}"${open.has(h.id)?' open':''}><summary><span><b>${esc(fmtDate(h.date))}${h.shiftName?' · '+esc(h.shiftName):''}</b><small>${plural(n,'personne')}${h.chefs&&h.chefs.length?' · chef : '+esc(h.chefs.map(c=>c.name).join(', ')):''}</small></span></summary><div class="hb">${h.groups.map(g=>`<p style="--c:${esc(g.color||'#888')}"><span class="dot"></span><b>${esc(g.post)}</b> ${esc(nm(g.people))}${sw?` <span class="mute">· après la pause : ${esc(nm(am[g.postId]))}</span>`:''}</p>`).join('')}${(h.reserve&&h.reserve.length)||(sw&&am.reserve.length)?`<p><b>Réserve</b> ${esc(nm(h.reserve))}${sw?` <span class="mute">· après la pause : ${esc(nm(am.reserve))}</span>`:''}</p>`:''}<div class="row"><a class="btn wa" href="${esc(waLink(h))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn" data-act="hcopy" data-id="${id}">Copier</button><button class="btn" data-act="hdel" data-id="${id}">Supprimer</button></div></div></details>`}).join('');
 }
 function render(){renderTabs();renderDispatch();renderPlanning();renderEquipe();renderReglages();renderHist()}
 function go(t){S.tab=t;saveLocal();render();window.scrollTo(0,0)}
@@ -506,15 +545,15 @@ function copyText(txt){
   const fallback=()=>{sheet('Copier le texte',`<textarea id="cpy" rows="12" readonly>${esc(txt)}</textarea><p class="sub" style="margin-top:8px">Appuie longuement dans le cadre pour tout sélectionner, puis copie.</p>`);setTimeout(()=>{const c=$('#cpy');if(c)c.select()},60)};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Texte copié'),fallback)}catch(e){fallback()}
 }
-function moveSheet(pid){
-  const d=cur(),from=groupOf(pid),al=new Set(S.people.map(p=>p.id));
+function moveSheet(pid,half){
+  const d=cur(),G=half===2&&d.groups2?d.groups2:d.groups,from=groupOf(pid,G),al=new Set(S.people.map(p=>p.id)),hd=`data-h="${half===2?2:1}"`;
   const opt=p=>{
-    const occ=(d.groups[p.id]||[]).filter(x=>al.has(x)),full=p.places>0&&occ.length>=p.places,st=`style="--c:${esc(p.color)}"`,lab=`<span class="dot"></span>${esc(p.name)}`;
+    const occ=(G[p.id]||[]).filter(x=>al.has(x)),full=p.places>0&&occ.length>=p.places,st=`style="--c:${esc(p.color)}"`,lab=`<span class="dot"></span>${esc(p.name)}`;
     if(p.id===from)return`<button class="btn" disabled ${st}>${lab}<small>poste actuel</small></button>`;
-    if(full)return occ.map(o=>`<button class="btn" data-act="sw" data-id="${esc(pid)}" data-o="${esc(o)}" ${st}>${lab}<small>échanger avec ${esc(nameOf(o))}</small></button>`).join('');
-    return`<button class="btn" data-act="mv" data-id="${esc(pid)}" data-to="${esc(p.id)}" ${st}>${lab}<small>${occ.length?occ.length+' déjà':'libre'}</small></button>`;
+    if(full)return occ.map(o=>`<button class="btn" data-act="sw" ${hd} data-id="${esc(pid)}" data-o="${esc(o)}" ${st}>${lab}<small>échanger avec ${esc(nameOf(o))}</small></button>`).join('');
+    return`<button class="btn" data-act="mv" ${hd} data-id="${esc(pid)}" data-to="${esc(p.id)}" ${st}>${lab}<small>${occ.length?occ.length+' déjà':'libre'}</small></button>`;
   };
-  sheet('Déplacer '+nameOf(pid),`<div class="opts">${S.posts.map(opt).join('')}${from==='reserve'?'':`<button class="btn" data-act="mv" data-id="${esc(pid)}" data-to="reserve"><span class="dot"></span>Mettre en réserve</button>`}</div>`);
+  sheet('Déplacer '+nameOf(pid)+(d.groups2?(half===2?' · après la pause':' · avant la pause'):''),`<div class="opts">${S.posts.map(opt).join('')}${from==='reserve'?'':`<button class="btn" data-act="mv" ${hd} data-id="${esc(pid)}" data-to="reserve"><span class="dot"></span>Mettre en réserve</button>`}</div>`);
 }
 function personSheet(){
   const p=person(editId);if(!p){closeSheet();return}
@@ -529,12 +568,6 @@ function personSheet(){
 function cellSheet(pid,date){
   const p=person(pid);if(!p)return;const c=planOf(p,date),base=baseOf(p,date);
   sheet(p.name+' · '+fmtDate(date),`<div class="opts">${['m','a','n','r'].map(x=>`<button class="btn" data-act="setcell" data-id="${esc(pid)}" data-d="${date}" data-c="${x}"${x===c?' disabled':''}><span class="c c${x}" style="width:30px;height:30px;display:inline-grid;place-items:center">${x.toUpperCase()}</span>${esc(codeName(x))}<small>${x===c?'actuel':x===base?'planning normal':''}</small></button>`).join('')}</div>`);
-}
-function setSwap(aid,bid){
-  const a=S.posts.find(p=>p.id===aid);if(!a)return;
-  const unlink=p=>{if(p&&p.swap){const m=S.posts.find(x=>x.id===p.swap);if(m&&m.swap===p.id)m.swap=null;p.swap=null}};
-  unlink(a);const b=bid&&S.posts.find(p=>p.id===bid);
-  if(b){unlink(b);a.swap=b.id;b.swap=a.id;b.color=a.color}
 }
 function addPost(name){
   name=name.trim().replace(/\s+/g,' ').slice(0,30);if(!name)return false;
@@ -560,9 +593,10 @@ document.addEventListener('click',e=>{
     case'selshift':S.sel.shift=b.dataset.s;S.dv=cur()?'result':'prep';saveLocal();render();break;
     case'backlist':S.dv='prep';render();window.scrollTo(0,0);break;
     case'showres':S.dv='result';render();window.scrollTo(0,0);break;
-    case'move':if(d)moveSheet(id);break;
-    case'mv':if(d){const to=b.dataset.to;for(const k in d.groups)d.groups[k]=d.groups[k].filter(x=>x!==id);(d.groups[to]=d.groups[to]||[]).push(id);d.saved=false;d.warn='';closeSheet();touch();render()}break;
-    case'sw':if(d){const o=b.dataset.o,ga=groupOf(id),gb=groupOf(o);if(ga&&gb){d.groups[ga]=d.groups[ga].map(x=>x===id?o:x);d.groups[gb]=d.groups[gb].map(x=>x===o?id:x);d.saved=false;d.warn=''}closeSheet();touch();render()}break;
+    case'move':if(d)moveSheet(id,+b.dataset.h);break;
+    case'again2':redraw2();break;
+    case'mv':if(d){const G=b.dataset.h==='2'&&d.groups2?d.groups2:d.groups,to=b.dataset.to;for(const k in G)G[k]=G[k].filter(x=>x!==id);(G[to]=G[to]||[]).push(id);d.saved=false;d.warn='';closeSheet();touch();render()}break;
+    case'sw':if(d){const G=b.dataset.h==='2'&&d.groups2?d.groups2:d.groups,o=b.dataset.o,ga=groupOf(id,G),gb=groupOf(o,G);if(ga&&gb){G[ga]=G[ga].map(x=>x===id?o:x);G[gb]=G[gb].map(x=>x===o?id:x);d.saved=false;d.warn=''}closeSheet();touch();render()}break;
     case'wk':S.week=+b.dataset.n?addDays(S.week,+b.dataset.n):weekStart(today());saveLocal();renderPlanning();break;
     case'cell':cellSheet(id,b.dataset.d);break;
     case'setcell':{const p=person(id),date=b.dataset.d,c=b.dataset.c;if(!p)break;const m=S.over[date]||(S.over[date]={});if(c===baseOf(p,date))delete m[id];else m[id]=c;if(!Object.keys(m).length)delete S.over[date];closeSheet();touch();render();toast(p.name+' : '+codeName(c)+' le '+fmtDate(date));break}
@@ -600,7 +634,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Rotation activée':'Tirage au sort pur, sans rotation')}
   else if(t.id==='pname'){const p=person(editId),v=t.value.trim().replace(/\s+/g,' ').slice(0,40);if(p&&v){p.name=v;$('#shT').textContent=v;touch();render()}}
   else if(act==='rename'){const p=S.posts.find(x=>x.id===t.dataset.id),v=t.value.trim().replace(/\s+/g,' ');if(p&&v)p.name=v.slice(0,30);t.blur();touch();render()}
-  else if(act==='swap'){setSwap(t.dataset.id,t.value);t.blur();touch();render()}
+  else if(t.id==='splitsw'){S.split=t.checked;touch();toast(t.checked?'Après la pause : nouveau tirage, chacun change de poste':'Un seul tirage pour tout le shift')}
   else if(act==='sname'){const s=shiftOf(t.dataset.s),v=t.value.trim().slice(0,20);if(v)s.name=v;t.blur();touch();render()}
   else if(act==='sf'){const s=shiftOf(t.dataset.s);s[t.dataset.f]=t.dataset.f==='dur'?+t.value:t.value;t.blur();touch();render()}
 });

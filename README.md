@@ -5,7 +5,7 @@ Application web installable (iPhone et Android) pour organiser une équipe d'ent
 - **Équipe** : chaque personne avec son rôle (opérateur ou chef d'équipe), son shift habituel (Matin, Après-midi, Nuit) et ses jours de repos de la semaine.
 - **Planning** : vue de la semaine ; une case touchée = changement ponctuel (autre shift, repos décalé, congé). Compteur d'opérateurs par shift et par jour.
 - **Dispatch** : on choisit le jour et le shift, les personnes prévues sont cochées automatiquement. Le chef d'équipe est affiché et peut aussi tenir un poste.
-- **Postes** Scanner 1/2, Trieur 1/2, Bipeur 1/2 (modifiables), avec inversion à la pause : Scanner 1 ↔ Scanner 2, Trieur 1 ↔ Bipeur 1, Trieur 2 ↔ Bipeur 2.
+- **Postes** Scanner 1/2, Trieur 1/2, Bipeur 1/2 (modifiables). À la pause, nouveau tirage au sort : chacun change de poste et personne ne garde le même poste dans la deuxième partie du shift (réserve comprise).
 - **Rotation** : personne ne retombe sur le même poste que les fois précédentes, quand c'est possible.
 - **Shifts** réglables (horaires, pause), partage WhatsApp, historique, sauvegarde/restauration.
 
