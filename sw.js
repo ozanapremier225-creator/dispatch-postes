@@ -1,5 +1,5 @@
 /* Dispatch des postes — fonctionnement hors ligne */
-const V = 'dispatch-v8';
+const V = 'dispatch-v9';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Fichiers de l'app et polices : copie enregistrée d'abord, mise à jour en arrière-plan
-  const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/'));
   if (url.origin === self.location.origin || fonts) {
     e.respondWith(caches.match(req).then(hit => {
       const net = fetch(req).then(res => {

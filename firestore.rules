@@ -1,0 +1,78 @@
+rules_version = '2';
+// Règles de sécurité de l'app Dispatch des postes
+// - Lecture : tout membre connecté voit le planning, le dispatch, les présences et l'historique
+// - Responsable de shift : ne modifie que son shift ; ne peut pas changer une personne de shift
+// - Administrateur : modifie tout et gère les rôles et le code du site
+// - Fiches privées (téléphone, contrat, note) : responsables et administrateurs uniquement
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function memberPath() { return /databases/$(database)/documents/members/$(request.auth.uid); }
+    function isMember() { return signedIn() && exists(memberPath()); }
+    function me() { return get(memberPath()).data; }
+    function isAdmin() { return isMember() && me().role == 'admin'; }
+    function canPriv() { return isMember() && me().role in ['admin', 'resp']; }
+    function canEdit(shift) { return isMember() && (me().role == 'admin' || (me().role == 'resp' && me().shift == shift)); }
+    function sitePath() { return /databases/$(database)/documents/config/site; }
+
+    // Code du site : lisible par les administrateurs seulement
+    match /config/site {
+      allow read: if isAdmin();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if isAdmin() && request.resource.data.owner == resource.data.owner;
+    }
+    // Indique que la base du site existe déjà
+    match /public/site {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+        && getAfter(sitePath()).data.owner == request.auth.uid;
+    }
+    // Personnes connectées et leur rôle
+    match /members/{uid} {
+      allow read: if isMember() || (signedIn() && uid == request.auth.uid);
+      allow create: if signedIn() && uid == request.auth.uid && (
+        (request.resource.data.role == 'lecture' && request.resource.data.code == get(sitePath()).data.code)
+        || (request.resource.data.role == 'admin'
+            && getAfter(sitePath()).data.owner == request.auth.uid
+            && !exists(/databases/$(database)/documents/public/site)));
+      allow update: if isAdmin()
+        || (signedIn() && uid == request.auth.uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.shift == resource.data.shift);
+      allow delete: if isAdmin() || (signedIn() && uid == request.auth.uid);
+    }
+    // Postes, horaires des shifts
+    match /settings/{doc} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+    // Équipe (partie visible par tous les membres)
+    match /people/{pid} {
+      allow read: if isMember();
+      allow create: if canEdit(request.resource.data.shift);
+      allow update: if isAdmin() || (canEdit(resource.data.shift) && request.resource.data.shift == resource.data.shift);
+      allow delete: if canEdit(resource.data.shift);
+    }
+    // Équipe (partie privée : téléphone, contrat, note)
+    match /private/{pid} {
+      allow read: if canPriv();
+      allow create, update: if isAdmin() || (canPriv()
+        && getAfter(/databases/$(database)/documents/people/$(pid)).data.shift == me().shift);
+      allow delete: if isAdmin() || (canPriv()
+        && get(/databases/$(database)/documents/people/$(pid)).data.shift == me().shift);
+    }
+    // Un document par jour et par shift : changements de planning, pointage, dispatch en cours
+    match /days/{id} {
+      allow read: if isMember();
+      allow create, update: if canEdit(request.resource.data.shift)
+        && id == request.resource.data.date + '_' + request.resource.data.shift;
+      allow delete: if canEdit(resource.data.shift);
+    }
+    // Historique des dispatchs
+    match /history/{id} {
+      allow read: if isMember();
+      allow create, update: if canEdit(request.resource.data.shift);
+      allow delete: if canEdit(resource.data.shift);
+    }
+  }
+}
