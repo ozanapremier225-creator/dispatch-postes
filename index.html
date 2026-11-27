@@ -183,6 +183,7 @@ small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!imp
   <h2>Planning</h2>
   <div class="wnav"><button class="btn" data-act="wk" data-n="-7" aria-label="Semaine précédente">‹</button><b id="wlabel"></b><button class="btn" data-act="wk" data-n="7" aria-label="Semaine suivante">›</button><button class="btn" data-act="wk" data-n="0">Auj.</button></div>
   <button class="btn wide" data-act="bal" style="margin-bottom:8px">Répartir les repos du mois</button>
+  <div id="balinfo"></div>
   <p class="legend" id="legend"></p>
   <div class="pg" id="pg"></div>
 </section>
@@ -508,6 +509,8 @@ function renderPlanning(){
   const ws=S.week,days=[0,1,2,3,4,5,6].map(i=>addDays(ws,i)),td=today();
   const need=S.posts.reduce((a,p)=>a+(p.places>0?p.places:0),0);
   $('#wlabel').textContent='Semaine du '+fmtShort(ws)+' au '+fmtShort(days[6]);
+  const yms=[...new Set(days.map(d=>d.slice(0,7)))].filter(ym=>plansIn(ym).length);
+  $('#balinfo').innerHTML=yms.map(ym=>`<div class="inst"><b>Repos répartis automatiquement en ${esc(monthName(ym))}</b><p>Tes repos saisis à la main sont mis de côté pour ce mois seulement. Ils n’ont pas été effacés.</p><button class="btn" data-act="balundo" data-m="${ym}">Annuler la répartition et revenir à mes repos</button></div>`).join('');
   $('#legend').textContent='M '+shiftOf('m').name+' · A '+shiftOf('a').name+' · N '+shiftOf('n').name+' · R Repos. Touche une case pour changer un jour. Contour rose : changement ponctuel.';
   if(!S.people.length){$('#pg').innerHTML='<div class="empty" style="grid-column:1/-1">Ajoute ton équipe dans l’onglet Équipe pour voir le planning.</div>';return}
   let h='<div></div>'+days.map(d=>`<div class="dh${d===td?' td':''}">${WD[dow(d)]}<b>${dt(d).getDate()}</b></div>`).join('');
@@ -619,6 +622,7 @@ function balPlan(){
 function balSheet(){
   const{from,to}=monthRange(balYm),plan=balPlan(),mn=monthName(balYm);
   let h=`<div class="wnav"><button class="btn" data-act="balmo" data-n="-1" aria-label="Mois précédent">‹</button><b>${esc(mn.replace(/^./,c=>c.toUpperCase()))}</b><button class="btn" data-act="balmo" data-n="1" aria-label="Mois suivant">›</button></div>
+  ${plansIn(balYm).length?`<div class="warn">Une répartition est déjà appliquée pour ce mois.<br><button class="btn" data-act="balundo" data-m="${balYm}" style="margin-top:8px">Annuler la répartition et revenir à mes repos</button></div>`:''}
   <p class="sub">Chaque personne reçoit des jours de repos fixes et consécutifs, du ${esc(fmtShort(from))} au ${esc(fmtShort(to))}, répartis pour avoir le même nombre de présents chaque jour dans chaque shift. Les autres mois ne changent pas.</p>
   <span class="lab">Jours de repos par semaine</span><div class="seg">${[1,2,3].map(n=>`<button class="${n===balN?'on':''}" data-act="baln" data-v="${n}">${n} jour${n>1?'s':''}</button>`).join('')}</div>`;
   if(!plan.length)h+='<p class="empty sm" style="margin-top:12px">Ajoute d’abord ton équipe dans l’onglet Équipe.</p>';
@@ -634,6 +638,13 @@ function balSheet(){
   }
   if(plan.length)h+=`<button class="btn pri wide" data-act="balapply">Appliquer pour ${esc(mn)}</button><p class="sub" style="margin-top:8px">Les changements ponctuels déjà notés dans le Planning restent prioritaires. Tu pourras modifier ensuite les repos d’une personne dans Équipe.</p>`;
   sheet('Répartir les repos',h);
+}
+function plansIn(ym){const{from,to}=monthRange(ym);return S.people.filter(p=>(p.plans||[]).some(x=>x.from<=to&&(!x.to||x.to>=from)))}
+function undoBalance(ym){
+  if(!/^\d{4}-\d{2}$/.test(ym||''))return;const{from,to}=monthRange(ym),saved=S.people.map(p=>[p.id,(p.plans||[]).slice()]);let n=0;
+  for(const p of S.people){const k=(p.plans||[]).length;p.plans=(p.plans||[]).filter(x=>!(x.from<=to&&(!x.to||x.to>=from)));if(p.plans.length<k)n++}
+  closeSheet();touch();render();
+  toast('Répartition annulée : '+plural(n,'personne')+(n>1?' retrouvent leurs':' retrouve ses')+' repos saisis à la main',()=>{for(const[id,pl]of saved){const p=person(id);if(p)p.plans=pl}touch();render()});
 }
 function applyBalance(){
   const{from,to}=monthRange(balYm);let n=0;
@@ -769,6 +780,7 @@ document.addEventListener('click',e=>{
     case'balmo':{const[y,m]=balYm.split('-').map(Number),x=new Date(y,m-1+(+b.dataset.n),1);balYm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');balSheet();break}
     case'baln':balN=+b.dataset.v;balSheet();break;
     case'balapply':applyBalance();break;
+    case'balundo':undoBalance(b.dataset.m);break;
     case'delplan':{const p=person(editId);if(!p||!p.plans)break;p.plans.splice(+b.dataset.i,1);touch();personSheet();render();toast('Période supprimée');break}
     case'wk':S.week=+b.dataset.n?addDays(S.week,+b.dataset.n):weekStart(today());saveLocal();renderPlanning();break;
     case'cell':cellSheet(id,b.dataset.d);break;
