@@ -162,6 +162,8 @@ nav.tabs button{border:0;background:none;min-height:62px;display:flex;flex-direc
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--acc)}
 .bd{position:absolute;top:10px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.lg li{align-items:flex-start;gap:12px;padding:10px 12px;min-height:0}.lg .tm{flex:none;width:46px;font-variant-numeric:tabular-nums;font-weight:700;color:var(--mute);font-size:14px;padding-top:2px}.lg li>span:last-child{flex:1;min-width:0}.lg b{display:block;font-weight:700;overflow-wrap:anywhere}.lg small{display:block;color:var(--mute);font-size:13px;line-height:1.3}.lg .dt{display:block;font-size:15px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+.lg li.nw{background:color-mix(in srgb,var(--acc) 9%,var(--card));box-shadow:inset 4px 0 0 var(--acc)}.lgd{font-size:16px;margin:16px 0 6px;color:var(--mute)}.lb{margin:-6px 0 10px;font-size:14px}
 .back{position:fixed;inset:0;background:rgba(8,18,24,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .back.on{display:flex}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
@@ -253,7 +255,7 @@ small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!imp
   <div class="seg" id="mseg"></div>
   <div id="mbody"></div>
 </section>
-<section class="view" data-v="historique"><h2>Historique</h2><p class="sub">Chaque dispatch enregistré ou partagé s’ajoute ici. C’est ce qui permet la règle des 2 jours&nbsp;: personne ne reprend un poste qu’il a tenu lors de son dernier jour de travail. Pense à enregistrer ou partager chaque dispatch.</p><div id="hlist"></div>
+<section class="view" data-v="historique"><h2>Historique</h2><div class="seg" id="hseg" style="margin-bottom:12px"></div><div id="hlog" hidden></div><div id="hdisp"><p class="sub">Chaque dispatch enregistré ou partagé s’ajoute ici. C’est ce qui permet la règle des 2 jours&nbsp;: personne ne reprend un poste qu’il a tenu lors de son dernier jour de travail. Pense à enregistrer ou partager chaque dispatch.</p><div id="hlist"></div></div>
   <h3 class="h3">Sauvegarde et partage</h3>
   <p class="sub">Ton équipe, ton planning, tes présences, tes postes et ton historique sont enregistrés sur ce téléphone uniquement. Exporte une sauvegarde de temps en temps, ou pour tout transférer sur un autre téléphone ou à un collègue.</p>
   <div class="row"><button class="btn" data-act="export">Exporter une sauvegarde</button><label class="btn" for="imp">Restaurer</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
@@ -266,7 +268,7 @@ small.ab{color:#c44536!important;font-weight:700}small.lt{color:var(--brown)!imp
   <button data-act="tab" data-t="planning"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg>Planning<i class="bd" id="pbadge" hidden></i></button>
   <button data-act="tab" data-t="equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Équipe<i class="bd" id="ebadge" hidden></i></button>
   <button data-act="tab" data-t="presences"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 12l2.2 2.2 4.8-4.7M8.5 17.5h7"/></svg>Présences</button>
-  <button data-act="tab" data-t="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Historique</button>
+  <button data-act="tab" data-t="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Historique<i class="bd" id="hbadge" hidden></i></button>
 </nav>
 <div class="back" id="back"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><h4 id="shT"></h4><div id="shB"></div><button class="btn" data-act="close" style="width:100%;margin-top:12px">Fermer</button></div></div>
 <div class="join" id="join" hidden></div>
@@ -290,7 +292,7 @@ const SIDS=['m','a','n'];
 const WD=['lun','mar','mer','jeu','ven','sam','dim'];
 const WDL=['L','M','M','J','V','S','D'];
 const SHARE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
-const S={v:4,people:[],leaves:[],posts:[],shifts:[],over:{},att:{},cpost:{},drafts:{},rotation:true,split:true,history:[],sel:{},dv:'prep',tab:'dispatch',week:'',month:'',mshift:'all',plview:'week',pview:'pres',hper:'week',hweek:'',seeded:false,updated:0};
+const S={v:4,people:[],leaves:[],posts:[],shifts:[],over:{},att:{},cpost:{},drafts:{},rotation:true,split:true,history:[],log:[],hview:'disp',lsh:'all',loth:false,sel:{},dv:'prep',tab:'dispatch',week:'',month:'',mshift:'all',plview:'week',pview:'pres',hper:'week',hweek:'',seeded:false,updated:0};
 let animate=false,toastTimer=null,undoFn=null,deferredPrompt=null,pendingImport=null,editId=null,othOpen=false;
 
 /* ---- dates et shifts ---- */
@@ -364,7 +366,8 @@ function norm(){
   const lim=addDays(today(),-21),lim2=addDays(today(),-120);
   for(const k in S.cpost)if(k.slice(0,10)<lim)delete S.cpost[k];
   const lim3=addDays(today(),-400);for(const k in S.att)if(k.slice(0,10)<lim3)delete S.att[k];
-  if(!/^\d{4}-\d{2}$/.test(S.month||''))S.month=today().slice(0,7);if(!/^\d{4}-\d{2}-\d{2}$/.test(S.hweek||''))S.hweek=weekStart(today());if(!['pres','hours'].includes(S.pview))S.pview='pres';if(!['week','leaves'].includes(S.plview))S.plview='week';if(!['week','month'].includes(S.hper))S.hper='week';if(!['all'].concat(SIDS).includes(S.mshift))S.mshift='all';
+  if(!/^\d{4}-\d{2}$/.test(S.month||''))S.month=today().slice(0,7);if(!/^\d{4}-\d{2}-\d{2}$/.test(S.hweek||''))S.hweek=weekStart(today());if(!['pres','hours'].includes(S.pview))S.pview='pres';S.log=arr(S.log).filter(e=>e&&e.id&&typeof e.t==='number'&&e.t>Date.now()-90*864e5&&Array.isArray(e.it)).map(e=>Object.assign({},e,{by:String(e.by||'?'),head:String(e.head||''),sh:SIDS.includes(e.sh)?e.sh:'',it:e.it.filter(x=>x&&x.v!=null).map(x=>({k:String(x.k),v:String(x.v)}))})).sort((a,b)=>b.t-a.t).slice(0,400);if(!['disp','log'].includes(S.hview))S.hview='disp';if(!(S.lsh==='all'||S.lsh==='g'||SIDS.includes(S.lsh)))S.lsh='all';S.loth=!!S.loth;
+  if(!['week','leaves'].includes(S.plview))S.plview='week';if(!['week','month'].includes(S.hper))S.hper='week';if(!['all'].concat(SIDS).includes(S.mshift))S.mshift='all';
   for(const k in S.drafts)if(k.slice(0,10)<lim)delete S.drafts[k];
   for(const k in S.over)if(k<lim2)delete S.over[k];
 }
@@ -373,15 +376,15 @@ const sortHist=()=>S.history.sort((a,b)=>String(b.date).localeCompare(String(a.d
 /* ---- sauvegarde sur le téléphone ---- */
 let warnedFull=false;
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){if(!warnedFull){warnedFull=true;toast('Mémoire pleine : exporte une sauvegarde puis supprime d’anciens dispatchs')}}}
-function touch(){S.updated=Date.now();saveLocal();if(typeof queueFlush==='function')queueFlush()}
+function touch(){S.updated=Date.now();saveLocal();if(typeof queueFlush==='function')queueFlush();if(typeof jSched==='function')jSched()}
 
 /* ---- qui travaille ---- */
 function roster(date,sh){
-  const k=K(date,sh),at=S.att[k]||{},cp=S.cpost[k]||{};
-  const st=p=>{const r=at[p.id];if(r&&r.s==='a')return 0;if(planOf(p,date)===sh||r)return p.role==='chef'&&cp[p.id]?2:1;return 0};
+  const k=K(date,sh),at=S.att[k]||{};
+  const st=p=>{const r=at[p.id];if(r&&r.s==='a')return 0;return planOf(p,date)===sh||r?1:0};
   const all=S.people.filter(p=>inContract(p,date)&&!(p.archived&&date>=today())).sort(byName);
   const sched=all.filter(p=>planOf(p,date)===sh);
-  return{st,sched,others:all.filter(p=>planOf(p,date)!==sh),chefs:all.filter(p=>p.role==='chef'&&st(p)>0),onPost:all.filter(p=>st(p)>0&&(p.role!=='chef'||st(p)===2))};
+  return{st,sched,others:all.filter(p=>planOf(p,date)!==sh),chefs:all.filter(p=>p.role==='chef'&&st(p)>0),onPost:all.filter(p=>st(p)>0&&p.role!=='chef')};
 }
 const attKey=()=>K(S.sel.date,S.sel.shift);
 function setAtt(pid,rec){const k=attKey(),o=S.att[k]||(S.att[k]={});if(rec)o[pid]=rec;else delete o[pid]}
@@ -508,7 +511,7 @@ function renderTabs(){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===S.tab));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
   $('.dock').classList.toggle('on',S.tab==='dispatch'&&!(d&&S.dv==='result')&&canEdit(S.sel.shift));
-  $('#rbadge').hidden=!(d&&!d.saved);
+  $('#rbadge').hidden=!(d&&!d.saved);$('#hbadge').hidden=!logNew();
 }
 function renderDispatch(){
   const d=cur(),res=!!(d&&S.dv==='result');
@@ -528,12 +531,12 @@ function renderPrep(){
     if(r&&r.s==='l'){const m=lateMin(r.t,sh.start);return`<small class="lt">En retard · arrivé à ${esc(fmtH(r.t))}${m!=null?' (+'+m+' min)':''}${esc(dep)}</small>`}
     return s>0?`<small${dep?' class="lt"':''}>Présent${esc(dep)}</small>`:(note?`<small>${esc(note)}</small>`:'')};
   const row=(p,note,right)=>{const s=R.st(p),id=esc(p.id);
-    const lastL=s>0&&last[p.id]&&p.role!=='chef'?`<small>Dernier jour (${esc(fmtShort(last[p.id].date))}) : ${esc(last[p.id].txt)}</small>`:'';
+    const lastL=s>0&&p.role==='chef'?'<small>Encadre le shift · hors tirage des postes</small>':s>0&&last[p.id]?`<small>Dernier jour (${esc(fmtShort(last[p.id].date))}) : ${esc(last[p.id].txt)}</small>`:'';
     return`<li><input type="checkbox" class="ck" data-act="pres" data-id="${id}"${s>0?' checked':''}${ed?'':' disabled'} aria-label="${esc(p.name)} présent"><button class="pr" ${ed?'data-act="stat"':''} data-id="${id}"><span><b>${esc(p.name)}</b>${stLine(p,s,note)}${lastL}</span><span class="chev">›</span></button>${right||''}</li>`};
   const opRow=(p,note)=>row(p,note);
-  const chefRow=p=>{const s=R.st(p);return row(p,planOf(p,date)!==shift?codeName(planOf(p,date))+' d’habitude ce jour':'',`<label class="sw"><input type="checkbox" data-act="chefpost" data-id="${esc(p.id)}"${s===2?' checked':''}${s===0||!ed?' disabled':''} aria-label="Tient un poste"><span>Poste</span></label>`)};
+  const chefRow=p=>row(p,planOf(p,date)!==shift?codeName(planOf(p,date))+' d’habitude ce jour':'');
   const present=ops.filter(p=>R.st(p)>0).length;
-  let h=`<div class="selbar"><label>Jour<input type="date" id="sdate" value="${esc(date)}"></label></div><div class="seg sh">${seg}</div><p class="sub" style="margin-top:8px">${esc(info)}</p>`;
+  let h=`<div class="selbar"><label>Jour<input type="date" id="sdate" value="${esc(date)}"></label></div><div class="seg sh">${seg}</div><p class="sub" style="margin-top:8px">${esc(info)}</p>${lastByTxt(['at|'+K(date,shift),'dr|'+K(date,shift)])}`;
   if(!ed)h+=`<p class="warn">Lecture seule : ce shift est géré par son responsable. Tu peux consulter les présents et la répartition.</p>`;
   if(d)h+=`<button class="btn wide" data-act="showres" style="margin-bottom:6px">Voir la répartition ${d.saved?'enregistrée':'en cours'}</button>`;
   if(!S.people.length)h+=`<div class="empty">Commence par créer ton équipe&nbsp;: chaque personne avec son shift et ses jours de repos.<br><button class="btn pri" data-act="tab" data-t="equipe" style="margin-top:12px">Créer mon équipe</button></div>`;
@@ -562,7 +565,7 @@ function renderResult(d){
   const n=e.groups.reduce((a,g)=>a+g.people.length,0)+e.reserve.length;
   const info=[e.hours?'Horaires '+e.hours:'',e.pause?'pause '+e.pause:''].filter(Boolean).join(' · ');
   const confTxt=(same.length?`<p class="warn">${esc(same.map(nameOf).join(', '))} ${same.length>1?'gardent':'garde'} le même poste après la pause (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'')+(prevBad.length?`<p class="warn">${esc(prevBad.map(nameOf).join(', '))} ${prevBad.length>1?'reprennent':'reprend'} un poste tenu lors de son dernier jour de travail (contour rouge). Touche le nom pour le changer, ou refais le tirage.</p>`:'')+(skBad.length?`<p class="warn">${esc(skBad.map(nameOf).join(', '))} ${skBad.length>1?'sont':'est'} sur un poste non maîtrisé (contour rouge). Pas assez de personnes formées pour respecter toutes les règles : touche le nom pour le changer.</p>`:'');
-  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}${confTxt}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${two?' Après la pause, chacun change de poste au hasard.':''}${S.rotation?' Personne ne reprend un poste tenu lors de son dernier jour de travail.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button>${ed?`<button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button>${two?'<button class="btn full" data-act="again2">Nouveau tirage après la pause</button>':''}`:''}</div>`;
+  $('#res').innerHTML=`<div class="row rh"><b>${esc(e.shiftName)} · ${esc(fmtDate(e.date))}</b><button class="btn" data-act="backlist">‹ Présents</button></div>${info?`<p class="sub" style="margin:0 0 6px">${esc(info)}</p>`:''}${lastByTxt(['dr|'+K(e.date,e.shift)])}<p class="chefl"><b>Chef d’équipe&nbsp;:</b> ${e.chefs.length?esc(e.chefs.map(c=>c.name).join(', ')):'<span class="mute">aucun</span>'}</p>${d.warn?`<p class="warn">${esc(d.warn)}</p>`:''}${confTxt}<p class="sub">${plural(n,'personne')} · touche un nom pour l’échanger ou le déplacer.${two?' Après la pause, chacun change de poste au hasard.':''}${S.rotation?' Personne ne reprend un poste tenu lors de son dernier jour de travail.':''}</p><div class="tbl${animate?' anim':''}">${rows}</div><div class="acts"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="#">Partager sur WhatsApp</a><button class="btn" data-act="copy">Copier</button>${ed?`<button class="btn" data-act="again">Relancer</button><button class="btn" id="savebtn" data-act="save">Enregistrer</button>${two?'<button class="btn full" data-act="again2">Nouveau tirage après la pause</button>':''}`:''}</div>`;
   animate=false;refreshActs();
 }
 function refreshActs(){
@@ -659,6 +662,8 @@ function renderPostes(){
   const ro=!isAdm();$('#admz').classList.toggle('ro',ro);$('#admnote').hidden=!ro;$('#admz').querySelectorAll('input,select,button,textarea').forEach(x=>x.disabled=ro);
 }
 function renderHist(){
+  const nn=logNew(),lg=S.hview==='log';$('#hseg').innerHTML=`<button class="${lg?'':'on'}" data-act="hview" data-v="disp">Dispatchs</button><button class="${lg?'on':''}" data-act="hview" data-v="log">Journal des modifications${nn?' ('+nn+')':''}</button>`;
+  $('#hdisp').hidden=lg;$('#hlog').hidden=!lg;if(lg)renderLog();
   const H=$('#hlist'),open=new Set([...H.querySelectorAll('.hist[open]')].map(x=>x.dataset.id));
   if(!S.history.length){H.innerHTML='<div class="empty">Pas encore d’historique.</div>';return}
   H.innerHTML=S.history.map(h=>{
@@ -821,7 +826,7 @@ function plansIn(ym){const{from,to}=monthRange(ym);return S.people.filter(p=>(p.
 function undoBalance(ym){
   if(!/^\d{4}-\d{2}$/.test(ym||''))return;const{from,to}=monthRange(ym),saved=S.people.map(p=>[p.id,(p.plans||[]).slice()]);let n=0;
   for(const p of S.people){if(!canEdit(p.shift))continue;const k=(p.plans||[]).length;p.plans=(p.plans||[]).filter(x=>!(x.from<=to&&(!x.to||x.to>=from)));if(p.plans.length<k)n++}
-  closeSheet();touch();render();
+  jHint={head:'Planning · répartition des repos annulée',txt:plural(n,'personne')+' '+(n>1?'retrouvent leurs':'retrouve ses')+' repos saisis à la main ('+monthName(ym)+')'};closeSheet();touch();render();
   toast('Répartition annulée : '+plural(n,'personne')+(n>1?' retrouvent leurs':' retrouve ses')+' repos saisis à la main',()=>{for(const[id,pl]of saved){const p=person(id);if(p)p.plans=pl}touch();render()});
 }
 function applyBalance(){
@@ -830,7 +835,7 @@ function applyBalance(){
     p.plans=(p.plans||[]).filter(x=>!(x.from<=to&&(!x.to||x.to>=from)));
     p.plans.push({from,to,rest:g.rest[p.id]});p.plans.sort((a,b)=>a.from.localeCompare(b.from));n++;
   }
-  S.week=weekStart(from<today()?today():from);closeSheet();touch();go('planning');toast('Repos fixés pour '+plural(n,'personne')+' en '+monthName(balYm));
+  jHint={head:'Planning · répartition automatique des repos',txt:'repos fixés pour '+plural(n,'personne')+' en '+monthName(balYm)};S.week=weekStart(from<today()?today():from);closeSheet();touch();go('planning');toast('Repos fixés pour '+plural(n,'personne')+' en '+monthName(balYm));
 }
 function cellSheet(pid,date){
   const p=person(pid);if(!p)return;const c=planOf(p,date),base=baseOf(p,date);
@@ -1095,7 +1100,10 @@ document.addEventListener('click',e=>{
     case'minus':case'plus':{const p=S.posts.find(x=>x.id===id);if(p){p.places=Math.max(0,Math.min(99,(p.places||0)+(a==='plus'?1:-1)));touch();renderPostes();renderPlanning()}break}
     case'up':{const i=S.posts.findIndex(p=>p.id===id);if(i>0){[S.posts[i-1],S.posts[i]]=[S.posts[i],S.posts[i-1]];touch();render()}break}
     case'delt':{const i=S.posts.findIndex(p=>p.id===id);if(i<0)break;const[p]=S.posts.splice(i,1),mate=S.posts.find(x=>x.swap===p.id);if(mate)mate.swap=null;touch();render();toast(p.name+' supprimé',()=>{S.posts.splice(i,0,p);if(mate&&!mate.swap&&p.swap===mate.id)mate.swap=p.id;touch();render()});break}
-    case'defaults':S.posts=defaults();touch();render();break;
+    case'defaults':S.posts=defaults();jHint='Postes remis par défaut';touch();render();break;
+    case'hview':S.hview=b.dataset.v==='log'?'log':'disp';saveLocal();renderHist();window.scrollTo(0,0);break;
+    case'lsh':S.lsh=b.dataset.v;saveLocal();renderLog();break;
+    case'logcsv':exportLog();break;
     case'shareapp':shareApp();break;
     case'copyurl':copyText(APP_URL);break;
     case'install':if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;renderInstall()})}break;
@@ -1106,7 +1114,7 @@ document.addEventListener('click',e=>{
       const x=pendingImport;if(!x)break;S.posts=clone(x.posts);
       if(a!=='impposts'){S.people=clone(x.people||[]);if(x.shifts)S.shifts=clone(x.shifts);S.over=clone(x.over||{});S.cpost={};if(Array.isArray(x.leaves))S.leaves=clone(x.leaves);if(Array.isArray(x.epis))S.epis=clone(x.epis)}
       if(a==='impall'){S.history=clone(x.history||[]);S.att=clone(x.att||{});S.drafts={};if(typeof x.rotation==='boolean')S.rotation=x.rotation}
-      norm();sortHist();pendingImport=null;closeSheet();touch();render();toast(a==='impall'?'Sauvegarde restaurée':a==='impteam'?'Équipe et planning importés':'Postes importés');break}
+      norm();sortHist();pendingImport=null;closeSheet();jHint={head:'Sauvegarde',txt:a==='impall'?'sauvegarde complète restaurée':a==='impteam'?'équipe, planning, shifts et postes importés':'postes importés'};touch();render();toast(a==='impall'?'Sauvegarde restaurée':a==='impteam'?'Équipe et planning importés':'Postes importés');break}
     case'hcopy':{const h=S.history.find(x=>x.id===id);if(h)copyText(message(h));break}
     case'hdel':{const i=S.history.findIndex(x=>x.id===id);if(i<0)break;if(SH.on&&!canEdit(S.history[i].shift)){toast('Lecture seule : dispatch d’un autre shift');break}const[h]=S.history.splice(i,1);const dr=Object.values(S.drafts).find(x=>x.id===h.id);if(dr)dr.saved=false;touch();render();toast('Dispatch supprimé',()=>{S.history.push(h);sortHist();if(dr)dr.saved=true;touch();render()});break}
   }
@@ -1118,17 +1126,17 @@ document.addEventListener('change',e=>{
   const t=e.target,act=t.dataset.act;
   if(SH.on){
     const deny=m=>{toast(m);render();if(editId)personSheet()};
-    if((act==='pres'||act==='chefpost')&&!canEdit(S.sel.shift))return deny('Lecture seule sur ce shift');
+    if(act==='pres'&&!canEdit(S.sel.shift))return deny('Lecture seule sur ce shift');
     if(t.dataset.pf){const q=person(editId);if(q&&!canEdit(q.shift))return deny('Lecture seule')}
     if((act==='rename'||act==='sname'||act==='sf'||t.id==='splitsw')&&!isAdm())return deny('Réservé aux administrateurs');
     if(act==='mrole'||act==='mshiftsel'){memberChange(t);return}
     if(t.dataset.epi){const q=person(editId);if(q&&!canEdit(q.shift))return deny('Lecture seule')}
     if((act==='ename'||act==='esize')&&!isAdm())return deny('Réservé aux administrateurs');
   }
+  if(act==='loth'){S.loth=t.checked;saveLocal();renderLog();return}
   if(act==='pres'){const p=person(t.dataset.id);if(p){const sched=planOf(p,S.sel.date)===S.sel.shift,r=recOf(p.id);
     if(t.checked)setAtt(p.id,r&&r.s==='l'?r:(sched?null:{s:'p'}));else setAtt(p.id,sched?{s:'a',r:(r&&r.s==='a'&&r.r)||''}:null);
     touch();renderDispatch();renderTabs();renderPresences()}}
-  else if(act==='chefpost'){const k=attKey(),o=S.cpost[k]||(S.cpost[k]={});if(t.checked)o[t.dataset.id]=true;else delete o[t.dataset.id];touch();renderDispatch()}
   else if(t.id==='sdate'){S.sel.date=t.value||today();S.dv=cur()?'result':'prep';t.blur();saveLocal();render()}
   else if(t.id==='rot'){S.rotation=t.checked;touch();toast(t.checked?'Règle activée : jamais le même poste 2 jours de suite':'Tirage au sort sans la règle des 2 jours')}
   else if(t.dataset.epi){const p=person(editId);if(!p)return;const id=t.dataset.epi,f=t.dataset.f;p.epi=p.epi||{};const x=p.epi[id]=Object.assign({},p.epi[id]);
@@ -1154,6 +1162,7 @@ $('#addP').addEventListener('submit',e=>{
   const list=ta.value.split(/[\n,;]+/).map(s=>s.trim().replace(/\s+/g,' ').slice(0,40)).filter(Boolean);if(!list.length)return;
   const have=new Set(S.people.map(p=>p.name.toLowerCase()));let added=0,dup=0;
   for(const n of list){if(have.has(n.toLowerCase())){dup++;continue}have.add(n.toLowerCase());S.people.push({id:uid(),name:n,role,shift,rest:[],plans:[],badge:'',phone:'',ctype,agency:'',start:'',end:'',skills:[],note:'',hpw:35,epi:{},archived:false});added++}
+  if(added>2)jHint={head:'Équipe',sh:shift,txt:plural(added,'personne')+' ajoutée'+(added>1?'s':'')+' au shift '+shiftOf(shift).name+' : '+S.people.slice(-added).map(p=>p.name).slice(0,8).join(', ')+(added>8?'…':'')};
   ta.value='';touch();render();toast(plural(added,'personne')+' ajoutée'+(added>1?'s':'')+' au shift '+shiftOf(shift).name+(dup?' · '+dup+' déjà dans l’équipe':''));
 });
 $('#addE').addEventListener('submit',e=>{e.preventDefault();if(SH.on&&!isAdm()){toast('Réservé aux administrateurs');return}const v=$('#ename').value.trim().replace(/\s+/g,' ').slice(0,40);if(!v)return;if(S.epis.some(x=>x.name.toLowerCase()===v.toLowerCase())){toast('Cet EPI existe déjà');return}S.epis.push({id:uid(),name:v,size:false});$('#ename').value='';touch();render()});
@@ -1251,6 +1260,7 @@ function flush(){
   if(denied){toast('Lecture seule : modification non enregistrée');applyRemote()}
 }
 function applyRemote(){
+  if(jT)jFlush();
   if(RC.settings){const st=RC.settings;if(Array.isArray(st.posts))S.posts=clone(st.posts);if(Array.isArray(st.shifts))S.shifts=clone(st.shifts);if(Array.isArray(st.epis))S.epis=clone(st.epis);S.split=st.split!==false}
   S.people=Object.values(RC.people).map(x=>Object.assign({},clone(x),RC.priv[x.id]?clone(RC.priv[x.id]):{}));
   S.over={};S.att={};S.cpost={};S.drafts={};
@@ -1261,7 +1271,7 @@ function applyRemote(){
     if(d.draft)S.drafts[k]=clone(d.draft)}
   S.history=Object.values(RC.hist).map(x=>clone(x));
   S.leaves=Object.values(RC.leaves).map(x=>clone(x));
-  norm();sortHist();lastB=buildDocs();SH.ready=true;saveLocal();
+  norm();sortHist();lastB=buildDocs();SH.ready=true;saveLocal();jReset();
   if(S.dv==='result'&&!cur())S.dv='prep';
   render();
   if(editId&&$('#back').classList.contains('on')&&$('#shB [data-pf]')===null)personSheet();
@@ -1280,6 +1290,8 @@ function subscribe(){
   subs.push(fdb.collection('days').where('date','>=',SH.cutoff).onSnapshot(q=>{for(const k in RC.days)if(RC.days[k].date>=SH.cutoff)delete RC.days[k];q.forEach(x=>RC.days[x.id]=x.data());schedApply()},err));
   subs.push(fdb.collection('leaves').onSnapshot(q=>{RC.leaves={};q.forEach(x=>RC.leaves[x.id]=x.data());schedApply()},err));
   subs.push(fdb.collection('history').orderBy('date','desc').limit(300).onSnapshot(q=>{RC.hist={};q.forEach(x=>RC.hist[x.id]=x.data());schedApply()},err));
+  if(!logSeen())setSeen(Date.now());
+  subs.push(fdb.collection('log').orderBy('t','desc').limit(300).onSnapshot(q=>{const L=[];q.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.it))L.push(Object.assign({},v,{id:x.id}))});S.log=L;saveLocal();renderTabs();if(S.tab==='historique')renderHist();else if(S.tab==='dispatch')renderDispatch()},err));
   subs.push(fdb.collection('members').onSnapshot(q=>{
     SH.members={};q.forEach(x=>SH.members[x.id]=x.data());
     const me=SH.members[SH.uid];if(!me){leaveShared(true);return}
@@ -1287,8 +1299,9 @@ function subscribe(){
     if(before!==me.role+'/'+me.shift){subPriv();if(isAdm())loadCode()}
     schedApply();
   },err));
-  subPriv();if(isAdm())loadCode();
+  subPriv();if(isAdm()){loadCode();pruneLog()}
 }
+function pruneLog(){fdb.collection('log').where('t','<=',Date.now()-90*864e5).limit(200).get().then(q=>{if(q.empty)return;const b=fdb.batch();q.forEach(x=>b.delete(fdb.doc('log/'+x.id)));return b.commit()}).catch(()=>{})}
 function loadCode(){fdb.doc('config/site').get().then(s=>{SH.code=s.exists?(s.data().code||''):'';renderAccess()}).catch(()=>{})}
 const oldMonths=new Set();
 function ensureMonth(ym){
@@ -1340,9 +1353,12 @@ async function joinAct(create){
       b.set(fdb.doc('members/'+SH.uid),{name,role:'admin',shift:null,at:Date.now()});
       await b.commit();
       SH.me={name,role:'admin',shift:null};SH.on=true;SH.ready=true;SH.code=code;lastB={};flush();
+      const own=S.log.filter(e=>e.uid==='local').slice(0,150);for(let i=0;i<own.length;i+=400){const lb=fdb.batch();own.slice(i,i+400).forEach(e=>{e.uid=SH.uid;e.by=name;lb.set(fdb.doc('log/'+e.id),{t:e.t,by:e.by,uid:e.uid,sh:e.sh,k:e.k,key:e.key,head:e.head,it:e.it})});lb.commit().catch(()=>{})}
+      logNote('acc|site','Base partagée','base partagée créée par '+name+' (administrateur)');
     }else{
       await fdb.doc('members/'+SH.uid).set({name,role:'lecture',shift:null,code,at:Date.now()});
       SH.me={name,role:'lecture',shift:null};SH.on=true;SH.ready=false;lastB={};
+      fdb.doc('log/'+uid()).set({t:Date.now(),by:name,uid:SH.uid,sh:'',k:'acc',key:'acc|'+SH.uid,head:'Accès · '+name,it:[{k:'v',v:'a rejoint l’équipe (lecture seule)'}]}).catch(()=>{});
     }
     $('#join').hidden=true;subscribe();renderWho();toast(create?'Base partagée créée : tu es administrateur':'Bienvenue '+name+' !');
   }catch(e){console.error(e);er.textContent=create?'Création impossible : la base existe peut-être déjà, ou la connexion est coupée.':'Code incorrect, ou connexion coupée.';$('#join').querySelectorAll('button').forEach(x=>x.disabled=false)}
@@ -1380,7 +1396,7 @@ function memberChange(t){
   if(t.dataset.act==='mrole'){upd.role=t.value;upd.shift=t.value==='resp'?(m.shift||S.sel.shift||'m'):null}else upd.shift=t.value;
   const admins=Object.values(SH.members).filter(x=>x.role==='admin').length;
   if(m.role==='admin'&&upd.role&&upd.role!=='admin'&&admins<=1){toast('Il faut garder au moins un administrateur');renderAccess();return}
-  t.blur();fdb.doc('members/'+uid).update(upd).then(()=>toast((m.name||'')+' : '+roleName(upd.role||m.role)+((upd.role||m.role)==='resp'?' '+shiftOf(upd.shift||m.shift).name:''))).catch(e=>{console.error(e);toast('Changement refusé');renderAccess()});
+  t.blur();fdb.doc('members/'+uid).update(upd).then(()=>{const r=upd.role||m.role,sf=upd.shift||m.shift;logNote('acc|'+uid,'Accès · '+(m.name||'?'),r==='resp'?'responsable du shift '+shiftOf(sf).name:r==='admin'?'nommé administrateur':'lecture seule');return toast((m.name||'')+' : '+roleName(upd.role||m.role)+((upd.role||m.role)==='resp'?' '+shiftOf(upd.shift||m.shift).name:''))}).catch(e=>{console.error(e);toast('Changement refusé');renderAccess()});
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
@@ -1388,16 +1404,167 @@ document.addEventListener('click',e=>{
   else if(a==='jlocal'){try{localStorage.setItem('dispatch-localonly','1')}catch(e){}$('#join').hidden=true;renderWho();render()}
   else if(a==='accjoin'){try{localStorage.removeItem('dispatch-localonly')}catch(e){}startShared()}
   else if(a==='accleave')leaveShared(false);
-  else if(a==='acode'&&isAdm()){const v=($('#acode').value||'').trim();if(v.length<4){toast('Au moins 4 caractères');return}fdb.doc('config/site').update({code:v}).then(()=>{SH.code=v;toast('Nouveau code enregistré : donne-le à tes collègues')}).catch(()=>toast('Changement refusé'))}
-  else if(a==='mdel'&&isAdm()){const uid=b.dataset.id,m=SH.members[uid];if(!m||uid===SH.uid)return;fdb.doc('members/'+uid).delete().then(()=>toast((m.name||'')+' n’a plus accès',()=>fdb.doc('members/'+uid).set(m))).catch(()=>toast('Suppression refusée'))}
+  else if(a==='acode'&&isAdm()){const v=($('#acode').value||'').trim();if(v.length<4){toast('Au moins 4 caractères');return}fdb.doc('config/site').update({code:v}).then(()=>{SH.code=v;logNote('acc|code','Base partagée','code du site changé');toast('Nouveau code enregistré : donne-le à tes collègues')}).catch(()=>toast('Changement refusé'))}
+  else if(a==='mdel'&&isAdm()){const uid=b.dataset.id,m=SH.members[uid];if(!m||uid===SH.uid)return;fdb.doc('members/'+uid).delete().then(()=>{logNote('acc|'+uid,'Accès · '+(m.name||'?'),'accès à la base retiré');toast((m.name||'')+' n’a plus accès',()=>fdb.doc('members/'+uid).set(m).then(()=>logNote('acc|'+uid,'Accès · '+(m.name||'?'),'accès rétabli')))}).catch(()=>toast('Suppression refusée'))}
 });
+
+/* ---- journal des modifications : qui a fait quoi, et quand ---- */
+const LOGMAX=400,LOGMERGE=5*60e3;
+let jPrev=null,jT=null,jHint=null;
+const jd=iso=>WD[(dt(iso).getDay()+6)%7]+'. '+fmtShort(iso);
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0')};
+const myUid=()=>SH.on&&SH.uid?SH.uid:'local';
+function myName(){if(SH.on&&SH.me)return SH.me.name||'?';let n='';try{n=localStorage.getItem('dispatch-myname')||''}catch(e){}return n||'Moi'}
+function logSeen(){try{return+localStorage.getItem('dispatch-logseen')||0}catch(e){return 0}}
+function setSeen(t){try{localStorage.setItem('dispatch-logseen',String(t))}catch(e){}}
+const logNew=()=>{const u=myUid(),s=logSeen();return S.log.filter(e=>e.uid!==u&&e.t>s).length};
+const logTxt=e=>e.it.map(x=>x.v).join(' · ');
+function jSnap(){
+  const by=(a,f)=>Object.fromEntries(a.map(x=>[x.id,f?f(x):clone(x)]));
+  return{people:by(S.people),over:clone(S.over),att:clone(S.att),drafts:clone(S.drafts),leaves:by(S.leaves),hist:by(S.history,h=>({date:h.date,shift:h.shift})),posts:clone(S.posts),shifts:clone(S.shifts),epis:clone(S.epis),split:!!S.split};
+}
+function jReset(){clearTimeout(jT);jT=null;jHint=null;jPrev=jSnap()}
+function jSched(){if(!jPrev)return;clearTimeout(jT);jT=setTimeout(jFlush,1200)}
+function jOk(g){if(!SH.on)return true;if(g.k==='set'||g.adm)return isAdm();return g.sh?canEdit(g.sh):isAdm()}
+function jDiff(A,B){
+  const G=new Map(),same=(x,y)=>JSON.stringify(x)===JSON.stringify(y),ids=(a,b)=>[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])];
+  const grp=(key,k,sh,head)=>{let g=G.get(key);if(!g){g={key,k,sh:sh||'',head,it:[]};G.set(key,g)}return g};
+  const put=(g,k,v)=>{const i=g.it.findIndex(x=>x.k===k);if(i>=0)g.it.splice(i,1);g.it.push({k,v})};
+  const pp=id=>B.people[id]||A.people[id],nm=id=>(pp(id)||{}).name||'?';
+  /* équipe, fiches, EPI */
+  const FL={badge:'matricule modifié',phone:'téléphone modifié',agency:'agence modifiée',note:'note modifiée',skills:'postes maîtrisés modifiés',plans:'repos par période modifiés'};
+  for(const id of ids(A.people,B.people)){
+    const o=A.people[id],n=B.people[id];if(same(o,n))continue;
+    const p=n||o,g=grp('p|'+id,'team',p.shift,'Fiche '+p.name);
+    if(!o){put(g,'add','ajouté'+(n.role==='chef'?' comme chef d’équipe':'')+' au shift '+shiftOf(n.shift).name);continue}
+    if(!n){put(g,'del','supprimé de l’équipe');continue}
+    if(o.name!==n.name)put(g,'name','renommé (avant : '+o.name+')');
+    if(o.role!==n.role)put(g,'role',n.role==='chef'?'nommé chef d’équipe':'redevient opérateur');
+    if(o.shift!==n.shift){put(g,'shift','passe au shift '+shiftOf(n.shift).name+' (avant : '+shiftOf(o.shift).name+')');g.adm=true}
+    const ro=[...(o.rest||[])].sort(),rn=[...(n.rest||[])].sort();
+    if(!same(ro,rn))put(g,'rest','repos habituels : '+(rn.length?rn.map(j=>WD[j]).join(', '):'aucun'));
+    if((o.start||'')!==(n.start||''))put(g,'start',n.start?'entrée le '+fmtShort(n.start):'date d’entrée retirée');
+    if((o.end||'')!==(n.end||''))put(g,'end',n.end?'fin de contrat le '+fmtShort(n.end):'date de fin retirée');
+    if((o.ctype||'')!==(n.ctype||''))put(g,'ctype','contrat : '+(ctName(n.ctype)||'non précisé'));
+    if(o.hpw!==n.hpw&&n.hpw!=null)put(g,'hpw','contrat de '+String(n.hpw).replace('.',',')+' h par semaine');
+    if(!!o.archived!==!!n.archived)put(g,'arch',n.archived?'archivé (départ)':'réactivé');
+    for(const f in FL)if(!same(o[f]||'',n[f]||''))put(g,f,FL[f]);
+    const eo=o.epi||{},en=n.epi||{};
+    for(const e of ids(eo,en)){if(same(eo[e],en[e]))continue;const x=en[e]||{},E=B.epis.find(y=>y.id===e)||A.epis.find(y=>y.id===e);
+      put(g,'epi|'+e,(E?E.name:'EPI')+' : '+(x.r?'remis'+(x.d?' le '+fmtShort(x.d):''):'non remis')+(x.t?' · taille '+x.t:'')+(x.b?' · rendu':''))}
+  }
+  /* planning jour par jour */
+  for(const d of ids(A.over,B.over)){const o=A.over[d]||{},n=B.over[d]||{};
+    for(const id of ids(o,n)){if(o[id]===n[id])continue;const p=pp(id);if(!p)continue;
+      put(grp('pl|'+id,'plan',p.shift,'Planning '+p.name),d,jd(d)+' : '+(n[id]?codeName(n[id]):'retour au planning habituel'))}}
+  /* dispatch */
+  const pm=X=>{const m={};for(const k in X||{})for(const id of X[k]||[])m[id]=k;return m};
+  const postN=k=>k==='reserve'?'réserve':((B.posts.find(x=>x.id===k)||A.posts.find(x=>x.id===k))||{}).name||'?';
+  const saved=new Set();
+  for(const k of ids(A.drafts,B.drafts)){const o=A.drafts[k],n=B.drafts[k];if(same(o,n))continue;const[d,s]=k.split('|');
+    const g=grp('dr|'+k,'disp',s,'Dispatch '+shiftOf(s).name+' · '+jd(d));
+    if(!n){put(g,'del','répartition effacée');continue}
+    const cnt=Object.keys(pm(n.groups)).length;
+    if(!o||o.id!==n.id)put(g,'draw','tirage au sort ('+plural(cnt,'personne')+')');
+    else for(const[h,gk]of[[1,'groups'],[2,'groups2']]){
+      if(!n[gk])continue;const a=pm(o[gk]),b=pm(n[gk]);if(same(a,b))continue;
+      const ch=ids(a,b).filter(id=>a[id]!==b[id]);
+      if(!o[gk]||ch.length>2){put(g,'draw'+h,h===1?'nouveau tirage ('+plural(cnt,'personne')+')':'nouveau tirage après la pause');continue}
+      for(const id of ch)put(g,'m'+h+'|'+id,nm(id)+' → '+(b[id]?postN(b[id]):'retiré')+(h===2?' (après la pause)':''));
+    }
+    if(n.saved&&!(o&&o.saved)){put(g,'save','enregistré');saved.add(k)}
+  }
+  for(const id of ids(A.hist,B.hist)){const o=A.hist[id],n=B.hist[id];if(!!o===!!n)continue;const h=n||o,k=h.date+'|'+h.shift;
+    if(n&&saved.has(k))continue;if(!n&&h.date<addDays(today(),-60))continue;
+    put(grp('dr|'+k,'disp',h.shift,'Dispatch '+shiftOf(h.shift).name+' · '+jd(h.date)),'hist',n?'rétabli dans l’historique':'supprimé de l’historique')}
+  /* présences, retards, absences */
+  const recTxt=(r,id,d,s)=>{const q=person(id),sch=!!q&&planOf(q,d)===s;
+    if(!r)return sch?'présent':'retiré du shift';const dep=r.d?', parti à '+fmtH(r.d):'';
+    if(r.s==='a')return'absent'+(r.r?' ('+motifName(r.r)+')':'');
+    if(r.s==='l')return'en retard, arrivé à '+fmtH(r.t)+dep;
+    return(sch?'présent':'ajouté en renfort')+dep};
+  for(const k of ids(A.att,B.att)){const o=A.att[k]||{},n=B.att[k]||{};if(same(o,n))continue;const[d,s]=k.split('|');
+    const g=grp('at|'+k,'pres',s,'Présences '+shiftOf(s).name+' · '+jd(d));
+    if(n._ok&&!o._ok&&!saved.has(k))put(g,'_ok','pointage validé');
+    for(const id of ids(o,n)){if(id==='_ok'||same(o[id],n[id]))continue;put(g,id,nm(id)+' : '+recTxt(n[id],id,d,s))}}
+  /* congés et demandes d'absence */
+  const lt=l=>ltName(l.type)+(l.to&&l.to!==l.from?' du '+fmtShort(l.from)+' au '+fmtShort(l.to):' le '+fmtShort(l.from));
+  for(const id of ids(A.leaves,B.leaves)){const o=A.leaves[id],n=B.leaves[id];if(same(o,n))continue;const l=n||o,p=pp(l.pid);
+    const g=grp('lv|'+id,'leave',p?p.shift:(l.shift||''),'Congés · '+(p?p.name:'?'));
+    if(!n){put(g,'st','demande supprimée ('+lt(o)+')');continue}
+    if(!o){put(g,'st',(n.status==='approved'?'accordé : ':n.status==='refused'?'refusé : ':'demande : ')+lt(n));continue}
+    if(o.type!==n.type||o.from!==n.from||o.to!==n.to)put(g,'dt','modifié : '+lt(n));
+    if(o.status!==n.status)put(g,'st',(n.status==='approved'?'accepté':n.status==='refused'?'refusé':'remis en attente')+' : '+lt(n));
+    if((o.note||'')!==(n.note||''))put(g,'note','note modifiée')}
+  /* réglages : postes, horaires, liste des EPI */
+  const sg=()=>grp('set','set','','Réglages');
+  if(!same(A.posts,B.posts)){const po=Object.fromEntries(A.posts.map(p=>[p.id,p])),pn=Object.fromEntries(B.posts.map(p=>[p.id,p]));
+    for(const id of ids(po,pn)){const o=po[id],n=pn[id];if(same(o,n))continue;
+      put(sg(),'po|'+id,!o?'poste '+n.name+' ajouté':!n?'poste '+o.name+' supprimé':o.name!==n.name?'poste '+o.name+' renommé '+n.name:o.places!==n.places?n.name+' : '+(n.places>0?plural(n.places,'place'):'Auto'):'poste '+n.name+' modifié')}
+    if(!same(A.posts.map(p=>p.id).filter(i=>pn[i]),B.posts.map(p=>p.id).filter(i=>po[i])))put(sg(),'po|ord','ordre des postes modifié')}
+  for(const s of B.shifts){const o=A.shifts.find(x=>x.id===s.id);if(!o||same(o,s))continue;put(sg(),'sh|'+s.id,'shift '+s.name+' : '+(hoursTxt(s)||'horaires à définir')+(pauseTxt(s)?' · pause '+pauseTxt(s):''))}
+  const xo=Object.fromEntries(A.epis.map(e=>[e.id,e])),xn=Object.fromEntries(B.epis.map(e=>[e.id,e]));
+  for(const id of ids(xo,xn)){const o=xo[id],n=xn[id];if(same(o,n))continue;put(sg(),'ep|'+id,!o?'EPI '+n.name+' ajouté à la liste':!n?'EPI '+o.name+' retiré de la liste':o.name!==n.name?'EPI '+o.name+' renommé '+n.name:'EPI '+n.name+(n.size?' : avec taille':' : sans taille'))}
+  if(A.split!==B.split)put(sg(),'split','après la pause : '+(B.split?'nouveau tirage':'un seul tirage pour tout le shift'));
+  return[...G.values()];
+}
+function logAdd(g){
+  const now=Date.now(),u=myUid();let e=S.log.find(x=>x.key===g.key&&x.uid===u&&now-x.t<LOGMERGE);
+  if(e){const it=e.it.slice();for(const x of g.it){const i=it.findIndex(y=>y.k===x.k);if(i>=0)it.splice(i,1);it.push(x)}e.it=it.slice(-40);e.t=now;e.head=g.head;e.sh=g.sh||e.sh||''}
+  else{e={id:uid(),t:now,by:myName(),uid:u,sh:g.sh||'',k:g.k,key:g.key,head:g.head,it:g.it.slice(-40)};S.log.unshift(e)}
+  S.log.sort((a,b)=>b.t-a.t);if(S.log.length>LOGMAX)S.log.length=LOGMAX;
+  if(SH.on&&SH.ready&&fdb)fdb.doc('log/'+e.id).set({t:e.t,by:e.by,uid:e.uid,sh:e.sh,k:e.k,key:e.key,head:e.head,it:e.it}).catch(err=>console.error(err));
+  return e;
+}
+function jFlush(){
+  clearTimeout(jT);jT=null;if(!jPrev)return;
+  const A=jPrev,B=jSnap(),hint=jHint;jPrev=B;jHint=null;
+  if(SH.on&&!SH.ready)return;
+  let G;try{G=jDiff(A,B).filter(g=>g.it.length&&jOk(g))}catch(e){console.error(e);return}
+  if(!G.length)return;
+  const n=G.reduce((a,g)=>a+g.it.length,0);
+  if(hint||n>30){const shs=[...new Set(G.map(g=>g.sh))],h=typeof hint==='string'?{head:hint}:(hint||{});
+    logAdd({key:'bulk|'+uid(),k:'bulk',sh:h.sh!==undefined?h.sh:shs.length===1?shs[0]:'',head:h.head||'Modifications groupées',it:[{k:'s',v:h.txt||plural(n,'modification')+' · '+[...new Set(G.map(g=>g.head))].slice(0,4).join(', ')+(G.length>4?'…':'')}]})}
+  else G.forEach(logAdd);
+  saveLocal();renderTabs();if(S.tab==='historique')renderHist();
+}
+function logNote(key,head,v,sh){if(!SH.on||!SH.ready)return;logAdd({key,k:'acc',sh:sh||'',head,it:[{k:'v',v}]});renderTabs();if(S.tab==='historique')renderHist()}
+function lastByTxt(keys){
+  if(!SH.on)return'';const e=S.log.find(x=>keys.includes(x.key));if(!e||e.uid===myUid())return'';const d=isoOf(new Date(e.t));
+  return`<p class="sub lb">Dernière modification par <b>${esc(e.by)}</b> ${d===today()?'à '+hm(e.t):'le '+fmtShort(d)+' à '+hm(e.t)}</p>`;
+}
+function renderLog(){
+  const L=$('#hlog');if(!L)return;
+  const f=S.lsh,u=myUid(),seen=logSeen(),list=S.log.filter(e=>(f==='all'||(f==='g'?!e.sh:e.sh===f))&&!(S.loth&&e.uid===u)),shown=list.slice(0,150);
+  let h=`<p class="sub">${SH.on?'Toutes les modifications de l’équipe, en direct : qui a fait quoi, et quand. Chaque chef d’équipe voit ce que font les autres shifts.':'Tes modifications sur ce téléphone. Dès que la base partagée est branchée, chaque chef d’équipe voit ici, en direct, les modifications des autres.'}</p>`;
+  h+=`<div class="seg" style="margin-bottom:8px">${[['all','Tout'],...SIDS.map(s=>[s,shiftOf(s).name]),['g','Général']].map(([v,l])=>`<button class="${f===v?'on':''}" data-act="lsh" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+  if(SH.on)h+=`<label class="sw" style="margin:4px 0 10px"><input type="checkbox" data-act="loth"${S.loth?' checked':''}><span>Seulement les modifications des autres</span></label>`;
+  if(!shown.length)h+='<div class="empty">Aucune modification enregistrée pour l’instant.</div>';
+  let day='';
+  for(const e of shown){const d=isoOf(new Date(e.t));
+    if(d!==day){if(day)h+='</ul>';day=d;h+=`<h3 class="h3 lgd">${d===today()?'Aujourd’hui':d===addDays(today(),-1)?'Hier':esc(fmtDate(d))}</h3><ul class="list lg">`}
+    h+=`<li class="${e.uid!==u&&e.t>seen?'nw':''}"><span class="tm">${hm(e.t)}</span><span><b>${esc(e.head)}</b><small>${esc(e.by)}${e.uid===u&&SH.on?' (moi)':''}${e.sh?' · '+esc(shiftOf(e.sh).name):''}</small><span class="dt">${esc(logTxt(e))}</span></span></li>`}
+  if(day)h+='</ul>';
+  if(list.length>shown.length)h+=`<p class="sub">Les ${shown.length} dernières modifications sont affichées. L’export contient tout le journal.</p>`;
+  if(S.log.length)h+=`<button class="btn wide" data-act="logcsv" style="margin-bottom:6px">Exporter le journal (Excel)</button>`;
+  L.innerHTML=h;
+  if(S.tab==='historique'&&S.hview==='log'&&!document.hidden&&S.log.length){setSeen(Math.max(Date.now(),S.log[0].t));const b=$('#hbadge');if(b)b.hidden=true}
+}
+function exportLog(){
+  const c=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},line=a=>a.map(c).join(';'),fd=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+  const L=[line(['Journal des modifications','exporté le '+fd(today())]),'',line(['Date','Heure','Par','Shift','Élément','Modification'])];
+  for(const e of S.log)L.push(line([fd(isoOf(new Date(e.t))),hm(e.t),e.by,e.sh?shiftOf(e.sh).name:'Général',e.head,logTxt(e)]));
+  shareFile('journal-modifications-'+today()+'.csv','﻿'+L.join('\r\n'),'text/csv','Journal téléchargé');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&jT)jFlush();else if(!document.hidden&&S.tab==='historique'&&S.hview==='log')renderLog()});
+window.addEventListener('pagehide',()=>{if(jT)jFlush()});
 
 /* ---- démarrage ---- */
 try{const r=localStorage.getItem(LS);if(r)Object.assign(S,JSON.parse(r))}catch(e){}
 norm();
 if(!S.seeded&&!S.posts.length){S.posts=defaults();S.seeded=true}
 S.sel.date=today();S.dv=cur()?'result':'prep';
-sortHist();saveLocal();render();renderInstall();
+sortHist();saveLocal();jReset();render();renderInstall();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 startShared();
