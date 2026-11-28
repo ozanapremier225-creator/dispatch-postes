@@ -162,6 +162,7 @@ nav.tabs button{border:0;background:none;min-height:62px;display:flex;flex-direc
 nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button.on{color:var(--acc)}
 .bd{position:absolute;top:10px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.steps{padding-left:22px;margin:8px 0 14px}.steps li{margin:0 0 12px;line-height:1.45}.steps a{color:var(--acc);font-weight:700}code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;background:var(--sea);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}.h4{font-size:16px;margin:16px 0 4px}.btn.sm{min-height:36px;padding:4px 12px;font-size:14px;margin:2px 0}#acc details>summary{font-weight:700;padding:8px 0;cursor:pointer}#fbcfg{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .lg li{align-items:flex-start;gap:12px;padding:10px 12px;min-height:0}.lg .tm{flex:none;width:46px;font-variant-numeric:tabular-nums;font-weight:700;color:var(--mute);font-size:14px;padding-top:2px}.lg li>span:last-child{flex:1;min-width:0}.lg b{display:block;font-weight:700;overflow-wrap:anywhere}.lg small{display:block;color:var(--mute);font-size:13px;line-height:1.3}.lg .dt{display:block;font-size:15px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
 .lg li.nw{background:color-mix(in srgb,var(--acc) 9%,var(--card));box-shadow:inset 4px 0 0 var(--acc)}.lgd{font-size:16px;margin:16px 0 6px;color:var(--mute)}.lb{margin:-6px 0 10px;font-size:14px}
 .back{position:fixed;inset:0;background:rgba(8,18,24,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
@@ -285,8 +286,29 @@ const byName=(a,b)=>a.name.localeCompare(b.name,'fr');
 const nm=a=>a&&a.length?a.map(m=>m.name+(m.chef?' (chef)':'')).join(', '):'—';
 const COLORS=['#d6127e','#1f7a8c','#a8551b','#6a4c93','#5b6b2e','#c44536','#2d6a4f','#b07d12'];
 const LS='dispatch-postes-v1';
-// Base partagée Firebase : renseignée une fois le projet créé (les clés web Firebase sont publiques, la sécurité vient des règles Firestore)
-const FB_CONFIG=window.__FB_CONFIG||null;
+// Base partagée Firebase (les clés web Firebase sont publiques, la sécurité vient des règles Firestore).
+// FB_BUILTIN : configuration du site intégrée à l'app une fois le projet créé ; sinon collée dans Réglages ou reçue par lien d'invitation.
+const FB_BUILTIN=null;
+const CFG_KEYS=['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'];
+function okCfg(o){
+  if(!o||typeof o!=='object')return null;const c={};for(const k of CFG_KEYS)if(typeof o[k]==='string'&&o[k].trim())c[k]=o[k].trim();
+  if(!/^AIza[\w-]{20,}$/.test(c.apiKey||'')||!/^[a-z0-9][a-z0-9-]{3,40}$/.test(c.projectId||'')||!/^\d+:\d+:web:[0-9a-z]+$/i.test(c.appId||''))return null;
+  if(!c.authDomain)c.authDomain=c.projectId+'.firebaseapp.com';return c;
+}
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function parseCfg(txt){
+  txt=String(txt||'').trim();if(!txt)return null;
+  const m=txt.match(/cfg=([A-Za-z0-9_-]+)/);
+  if(m){try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');b+='='.repeat((4-b.length%4)%4);return okCfg(JSON.parse(decodeURIComponent(escape(atob(b)))))}catch(e){return null}}
+  const o={};for(const k of CFG_KEYS){const r=txt.match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\'`]([^"\'`]+)["\'`]'));if(r)o[k]=r[1]}
+  return okCfg(o);
+}
+function storedCfg(){try{return okCfg(JSON.parse(localStorage.getItem('dispatch-fbcfg')||'null'))}catch(e){return null}}
+(function(){if(location.hash.indexOf('cfg=')<0)return;const c=parseCfg(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(c&&!FB_BUILTIN){try{localStorage.setItem('dispatch-fbcfg',JSON.stringify(c));localStorage.removeItem('dispatch-localonly')}catch(e){}}})();
+const FB_CONFIG=window.__FB_CONFIG||FB_BUILTIN||storedCfg();
+window.addEventListener('hashchange',()=>{if(location.hash.indexOf('cfg=')>=0)location.reload()});
+const cfgLocal=()=>!window.__FB_CONFIG&&!FB_BUILTIN&&!!storedCfg();
 const TABS=['dispatch','planning','equipe','presences','historique','reglages'];
 const SIDS=['m','a','n'];
 const WD=['lun','mar','mer','jeu','ven','sam','dim'];
@@ -1318,14 +1340,16 @@ async function startShared(){
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
     if(!fdb){fdb=firebase.firestore();try{await fdb.enablePersistence({synchronizeTabs:true})}catch(e){}}
     const auth=firebase.auth();
+    const tmo=(pr,ms)=>Promise.race([pr,new Promise((_,r)=>setTimeout(()=>r({code:'timeout',message:'délai dépassé'}),ms))]);
     let u=await new Promise(r=>{const un=auth.onAuthStateChanged(x=>{un();r(x)})});
-    if(!u)u=(await auth.signInAnonymously()).user;
+    if(!u)u=(await tmo(auth.signInAnonymously(),20000)).user;
     SH.uid=u.uid;
-    const m=await fdb.doc('members/'+SH.uid).get();
+    const m=await tmo(fdb.doc('members/'+SH.uid).get(),20000);
+    try{localStorage.removeItem('dispatch-fbsetup')}catch(x){}
     if(m.exists){SH.me=m.data();SH.on=true;SH.ready=false;subscribe();renderWho();return}
-    const pub=await fdb.doc('public/site').get();
+    const pub=await tmo(fdb.doc('public/site').get(),20000);
     showJoin(pub.exists);
-  }catch(e){console.error(e);SH.err='offline';renderWho()}
+  }catch(e){console.error(e);SH.err=fbDiag(e);SH.errMsg=String(e&&(e.code||e.message)||'');renderWho();renderAccess();if(SH.err!=='offline'&&fbSetup()){go('reglages');setTimeout(()=>{const a=$('#acc');if(a)a.scrollIntoView({block:'start'})},80)}}
 }
 function showJoin(exists){
   let nm0='';try{nm0=localStorage.getItem('dispatch-myname')||''}catch(e){}
@@ -1371,11 +1395,11 @@ function leaveShared(removed){
 }
 function renderWho(){
   const w=$('#who');if(!w)return;
-  w.textContent=SH.on&&SH.me?SH.me.name+' · '+roleName(SH.me.role)+(SH.me.role==='resp'&&SH.me.shift?' '+shiftOf(SH.me.shift).name:''):FB_CONFIG&&!localOnly()?(SH.err?'Base partagée injoignable · données du téléphone':'Connexion…'):'';
+  w.textContent=SH.on&&SH.me?SH.me.name+' · '+roleName(SH.me.role)+(SH.me.role==='resp'&&SH.me.shift?' '+shiftOf(SH.me.shift).name:''):FB_CONFIG&&!localOnly()?(SH.err?(SH.err==='offline'?'Base partagée injoignable · données du téléphone':'Base partagée à finir de brancher'):'Connexion…'):'';
 }
 function renderAccess(){
   const A=$('#acc');if(!A)return;
-  if(!FB_CONFIG){A.innerHTML='<p class="sub">Mode téléphone : tes données restent sur cet appareil.</p>';return}
+  if(renderSetup(A))return;
   if(!SH.on){A.innerHTML=`<p class="sub">${localOnly()?'Tu utilises l’app sans la base partagée : tes données restent sur ce téléphone.':'Connexion à la base partagée en cours…'}</p>${localOnly()?'<button class="btn wide" data-act="accjoin">Se connecter à la base partagée</button>':''}`;return}
   const me=SH.me,ms=Object.entries(SH.members).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','fr'));
   let h=`<p class="sub">Connecté : <b>${esc(me.name)}</b> · ${esc(roleName(me.role))}${me.role==='resp'&&me.shift?' du shift '+esc(shiftOf(me.shift).name):''}. Les modifications sont partagées en direct avec l’équipe.</p>`;
@@ -1386,6 +1410,7 @@ function renderAccess(){
     const adm=ms.filter(([,m])=>m.role==='admin').map(([,m])=>m.name);
     h+=`<p class="sub">Pour changer ton rôle, demande à un administrateur${adm.length?' : '+esc(adm.join(', ')):''}.</p>`;
   }
+  h+=`<button class="btn pri wide" data-act="invite" style="margin-top:12px">Inviter un collègue (lien WhatsApp)</button><p class="sub" style="margin-top:6px">Le lien branche son app sur la base. Donne-lui le code du site à part.</p>`;
   h+=`<button class="btn wide" data-act="accleave" style="margin-top:8px">Ne plus utiliser la base partagée sur ce téléphone</button>`;
   const a=document.activeElement;if(A.contains(a)&&(a.tagName==='INPUT'||a.tagName==='SELECT'))return;
   A.innerHTML=h;
@@ -1406,6 +1431,68 @@ document.addEventListener('click',e=>{
   else if(a==='accleave')leaveShared(false);
   else if(a==='acode'&&isAdm()){const v=($('#acode').value||'').trim();if(v.length<4){toast('Au moins 4 caractères');return}fdb.doc('config/site').update({code:v}).then(()=>{SH.code=v;logNote('acc|code','Base partagée','code du site changé');toast('Nouveau code enregistré : donne-le à tes collègues')}).catch(()=>toast('Changement refusé'))}
   else if(a==='mdel'&&isAdm()){const uid=b.dataset.id,m=SH.members[uid];if(!m||uid===SH.uid)return;fdb.doc('members/'+uid).delete().then(()=>{logNote('acc|'+uid,'Accès · '+(m.name||'?'),'accès à la base retiré');toast((m.name||'')+' n’a plus accès',()=>fdb.doc('members/'+uid).set(m).then(()=>logNote('acc|'+uid,'Accès · '+(m.name||'?'),'accès rétabli')))}).catch(()=>toast('Suppression refusée'))}
+});
+
+/* ---- mise en place guidée de la base partagée ---- */
+let RULES='';
+const fbSetup=()=>{try{return localStorage.getItem('dispatch-fbsetup')==='1'}catch(e){return false}};
+function getRules(){return fetch('firestore.rules?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(/service cloud\.firestore/.test(t))RULES=t;return RULES}).catch(()=>'')}
+function fbDiag(e){
+  const c=String(e&&e.code||''),m=String(e&&e.message||'');
+  if(/operation-not-allowed|admin-restricted-operation|configuration-not-found/.test(c))return'anon';
+  if(/api-key|invalid-app|app-not-authorized|app-deleted|project-not-found/.test(c)||/API key not valid/i.test(m))return'cfg';
+  if(/not-found/.test(c)||/does not exist|has not been used|is disabled|not been set up/i.test(m))return'db';
+  if(/permission-denied/.test(c))return'rules';
+  if(/network|unavailable|timeout|deadline/.test(c))return'offline';
+  return'other';
+}
+const DIAG={
+  anon:['La connexion « Anonyme » n’est pas activée dans Firebase.','Fais l’étape 3, puis touche Réessayer.'],
+  cfg:['Firebase ne reconnaît pas la configuration collée.','Recopie tout le bloc firebaseConfig de l’étape 2 (Paramètres du projet › Vos applications), puis touche Changer la configuration.'],
+  db:['La base Firestore n’est pas encore créée.','Fais l’étape 4, attends une minute, puis touche Réessayer.'],
+  rules:['Firebase refuse l’accès : les règles de sécurité ne sont pas encore publiées.','Fais l’étape 5, puis touche Réessayer.'],
+  offline:['Base partagée injoignable.','Vérifie la connexion internet. Tes données restent utilisables sur ce téléphone. Si internet fonctionne, vérifie les étapes 3 à 5.'],
+  other:['Connexion à la base partagée impossible.','Touche Réessayer. Si ça continue, envoie une capture de cet écran.']};
+function fbGuide(){
+  const pid=FB_CONFIG&&FB_CONFIG.projectId&&FB_CONFIG.projectId!=='test'?FB_CONFIG.projectId:'',con='https://console.firebase.google.com/'+(pid?'project/'+pid+'/':''),lk=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  if(!RULES)getRules();
+  return`<ol class="steps">
+<li><b>Créer le projet</b> avec ton compte Google : ${lk('https://console.firebase.google.com/','ouvrir la console Firebase')} › « Créer un projet » › nom <code>dispatch-postes</code> › Google Analytics désactivé › Créer.</li>
+<li><b>Ajouter l’app Web</b> : dans le projet, icône Web <code>&lt;/&gt;</code> › surnom « Dispatch », sans Firebase Hosting › Enregistrer. <b>Copie tout le bloc</b> <code>const firebaseConfig = {…}</code> affiché.</li>
+<li><b>Activer la connexion anonyme</b> : ${lk(con+(pid?'authentication/providers':''),'Authentication')} › Commencer › Sign-in method › <b>Anonyme</b> › Activer › Enregistrer.</li>
+<li><b>Créer la base</b> : ${lk(con+(pid?'firestore':''),'Firestore')} (menu Databases &amp; Storage) › Créer une base de données › <b>Édition Standard</b> › identifiant laissé à <code>(default)</code> › emplacement <b>eur3 (Europe)</b> › <b>mode production</b> › Créer.</li>
+<li><b>Coller les règles de sécurité</b> : <button class="btn sm" data-act="cprules">Copier les règles</button> puis Firestore › onglet <b>Règles</b> › efface tout, colle › <b>Publier</b>.</li>
+<li><b>Brancher l’app</b> : colle le bloc de l’étape 2 ${FB_CONFIG?'(déjà fait)':'dans le cadre ci-dessous'}. Tu crées ensuite la base avec un code de site, et tu deviens administrateur.</li></ol>`;
+}
+function fbPasteBox(){return`<label class="lab">Bloc firebaseConfig ou lien d’invitation<textarea id="fbcfg" rows="5" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; };"></textarea></label>
+<button class="btn pri wide" data-act="fbset" style="margin-top:10px">Brancher la base partagée</button><p class="sub" id="fberr" style="color:#c44536;margin-top:6px"></p>`}
+function renderSetup(A){
+  const ae=document.activeElement;if(ae&&ae.id==='fbcfg'&&A.contains(ae))return true;
+  if(!FB_CONFIG){
+    A.innerHTML=`<p class="sub">Pour l’instant, tes données restent sur ce téléphone. Avec la base partagée (Google Firebase, gratuite), chaque chef d’équipe voit en direct le dispatch, le planning, les présences et le journal des autres shifts.</p>
+<div class="alert"><b>Un collègue t’a envoyé un lien d’invitation ?</b>Ouvre-le, ou colle-le dans le cadre en bas de cette section.</div>
+<h4 class="h4">Première mise en place (une seule fois, environ 10 minutes)</h4>${fbGuide()}${fbPasteBox()}`;return true}
+  if(!SH.on&&SH.err&&!localOnly()){
+    const d=DIAG[SH.err]||DIAG.other,showG=SH.err!=='offline'||fbSetup();
+    A.innerHTML=`<div class="warn"><b>${d[0]}</b><br>${d[1]}${SH.errMsg?`<br><small class="mute">Détail : ${esc(SH.errMsg)}</small>`:''}</div>
+<div class="row" style="margin:0 0 10px"><button class="btn pri" data-act="fbretry">Réessayer</button>${cfgLocal()?'<button class="btn" data-act="fbforget">Changer la configuration</button>':''}<button class="btn" data-act="jlocal">Continuer sans</button></div>
+${showG?`<details${SH.err==='offline'?'':' open'}><summary>Étapes de mise en place</summary>${fbGuide()}</details>`:''}`;return true}
+  return false;
+}
+function inviteLink(){return location.origin+location.pathname+'#cfg='+b64u(JSON.stringify(FB_CONFIG))}
+function invite(){
+  const url=inviteLink(),txt='Rejoins l’équipe sur l’app Dispatch : ouvre ce lien, ajoute l’app sur ton écran d’accueil, puis entre ton nom et le code du site (je te le donne à part). Sur iPhone, si l’app installée ne propose pas de rejoindre l’équipe : Réglages › colle ce lien.\n'+url;
+  if(navigator.share)navigator.share({title:'Dispatch',text:txt}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='cprules'){if(RULES)copyText(RULES);else getRules().then(t=>t?copyText(t):toast('Règles introuvables : connecte-toi à internet et réessaie'))}
+  else if(a==='fbset'){const c=parseCfg($('#fbcfg').value);if(!c){$('#fberr').textContent='Bloc non reconnu. Copie tout le bloc firebaseConfig (il doit contenir apiKey, projectId et appId), ou le lien d’invitation complet.';return}
+    try{localStorage.setItem('dispatch-fbcfg',JSON.stringify(c));localStorage.removeItem('dispatch-localonly');localStorage.setItem('dispatch-fbsetup','1')}catch(x){}
+    toast('Connexion à la base partagée…');setTimeout(()=>location.reload(),400)}
+  else if(a==='fbretry'){try{localStorage.setItem('dispatch-fbsetup','1')}catch(x){}location.reload()}
+  else if(a==='fbforget'){try{localStorage.removeItem('dispatch-fbcfg')}catch(x){}location.reload()}
+  else if(a==='invite')invite();
 });
 
 /* ---- journal des modifications : qui a fait quoi, et quand ---- */

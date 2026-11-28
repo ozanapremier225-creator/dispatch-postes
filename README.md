@@ -19,3 +19,17 @@ Application web installable (iPhone et Android) pour organiser une équipe d'ent
 Les données restent sur le téléphone de chaque utilisateur (aucun serveur, aucune donnée dans ce dépôt). L'app fonctionne hors ligne une fois ouverte.
 
 **Installer :** ouvrir https://ozanapremier225-creator.github.io/dispatch-postes/ puis « Sur l'écran d'accueil » (iPhone, Safari › Partager) ou « Installer l'application » (Android, Chrome › ⋮).
+
+## Brancher la base partagée (une seule fois, par un administrateur)
+
+Tout est guidé dans l'app : **Réglages › Accès et équipe partagée**.
+
+1. Ouvrir https://console.firebase.google.com avec son compte Google › « Créer un projet » › nom `dispatch-postes`, Google Analytics désactivé.
+2. Dans le projet, icône Web `</>` › surnom « Dispatch », sans Firebase Hosting › Enregistrer. Copier le bloc `firebaseConfig`.
+3. Authentication › Commencer › Sign-in method › **Anonyme** › Activer.
+4. Firestore › Créer une base de données › **Édition Standard** › identifiant `(default)` › emplacement **eur3 (Europe)** › **mode production**.
+5. Dans l'app, « Copier les règles » (ou copier `firestore.rules`), puis Firestore › Règles › coller › **Publier**.
+6. Coller le bloc `firebaseConfig` dans l'app › « Brancher la base partagée » › créer la base avec un code de site (tu deviens administrateur).
+
+En cas de souci, l'app indique l'étape à refaire. Ensuite : « Inviter un collègue » envoie un lien qui branche son app sur la base (le code du site se donne à part). Sur iPhone, si l'app installée ne propose pas de rejoindre l'équipe, coller ce lien dans Réglages.
+
